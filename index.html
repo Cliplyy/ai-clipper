@@ -4,7 +4,7 @@
 main{text-align:center;position:relative;isolation:isolate;padding:clamp(62px,9vh,110px) 18px 70px;background:radial-gradient(ellipse at 50% 45%,#37137155,transparent 60%)}canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.tag{display:inline-block;color:#d2b6ff;font-size:11px;font-weight:bold;letter-spacing:2px;border:1px solid #9e57ff55;background:#210f38;padding:9px 16px;border-radius:32px}h1{font-size:clamp(44px,7vw,102px);line-height:1;letter-spacing:-.068em;margin:25px 0 20px}h1 span{background:linear-gradient(100deg,#decaff,#9850ff 48%,#eb94ff);background-clip:text;color:transparent}p{line-height:1.55;margin:12px auto 28px;max-width:510px;font-size:18px}
 #drop{max-width:620px;margin:36px auto 20px;border-radius:24px;background:linear-gradient(135deg,#1b122cfa,#0e0b18fa);box-shadow:0 0 55px #842aff30;border:1px solid #8651c6;padding:9px}.inside{border:1px dashed #8d69b977;border-radius:17px;padding:31px 10px}.inside strong{display:block;font-size:20px;letter-spacing:-.6px;margin:13px 0 20px}.inside small{display:block;color:#a49bb5;margin-top:16px}#drop.over{background:#471b83}.row{justify-content:center;flex-wrap:wrap;gap:14px}footer{text-align:center;font-size:13px}section{max-width:980px;margin:auto;padding:48px 20px;border-top:1px solid #ffffff17}h2{letter-spacing:-1px;font-size:32px}article{flex:1;min-width:210px;align-self:stretch;background:#110e1b;border:1px solid #ffffff18;border-radius:16px;padding:25px}article b{color:#bc8eff}article p,dialog p{font-size:15px;margin-bottom:0}dialog{background:#161122;color:white;border:1px solid #654295;border-radius:22px;padding:26px;width:min(92%,510px)}dialog::backdrop{background:#04020bd9;backdrop-filter:blur(8px)}#close{float:right;font-size:26px}video{display:block;margin:12px auto;width:auto;max-width:100%;height:38vh;aspect-ratio:9/16;object-fit:cover;background:black;border-radius:12px}input,select{accent-color:#994dff;background:#272035;color:white;padding:7px;border-radius:8px}input{width:100%}#result{display:block;text-align:center;margin:15px 0;color:#d6afff}h2{margin-top:0}button:disabled{opacity:.5} @media(max-width:650px){nav{display:none}header{gap:5px}.logo{font-size:22px}p{font-size:16px}main{padding-top:54px}h1{font-size:9.2vw}.outline{font-size:12px}}
 </style>
-<header><div class=logo><svg width="34" height="36" viewBox="0 0 34 36"><path fill="#974bff" d="M2 5Q2 -1 8 2L31 15Q36 18 31 21L8 34Q2 37 2 31L2 23 12 18 2 13Z"/><path fill="white" d="M12 10L25 18 12 26 17 18Z"/></svg>Cliply <small>AI</small></div><nav><a href="#how">How it works</a><button onclick="info()">Pricing</button></nav><a class=outline id=dash href="#dashboard">Dashboard ↗</a></header>
+<header><div class=logo><svg width="34" height="36" viewBox="0 0 34 36"><path fill="#974bff" d="M2 5Q2 -1 8 2L31 15Q36 18 31 21L8 34Q2 37 2 31L2 23 12 18 2 13Z"/><path fill="white" d="M12 10L25 18 12 26 17 18Z"/></svg>Cliply <small>AI</small></div><nav><a href="#how">How it works</a><button onclick="info()">Pricing</button></nav><button id=login hidden>Sign in</button><a class=outline id=dash href="#dashboard">Dashboard ↗</a></header>
 <style>
 [hidden]{display:none!important}
 #board{max-width:1120px;margin:42px auto;padding:0 5%}
@@ -37,7 +37,7 @@ main{text-align:center;position:relative;isolation:isolate;padding:clamp(62px,9v
 <span class=tag>✦ &nbsp; CLIPLY STUDIO</span><h1>My workspace</h1>
 <p>Drop a video here or choose one to start editing. Saved projects and clips stay in this browser.</p>
 <button class=primary onclick="pick.click()">＋ New project</button></div>
-<div id=filters><button id=projects class=active>Projects</button><button id=clips>Exported clips</button><input id=query type=search aria-label="Search library" placeholder="Search by name"></div>
+<div id=portable><button onclick="$('editFile').click()">↑ Import edit (.json)</button><span>Resume on another device with your original video.</span></div><input id=editFile type=file accept=".json" hidden><input id=source type=file accept="video/*" hidden><div id=filters><button id=projects class=active>Projects</button><button id=clips>Exported clips</button><input id=query type=search aria-label="Search library" placeholder="Search by name"></div>
 <output id=notice></output><div id=empty></div><div id=grid></div>
 <p>Download important clips before clearing browser data. AI highlights are coming soon.</p>
 </div>
@@ -47,7 +47,32 @@ main{text-align:center;position:relative;isolation:isolate;padding:clamp(62px,9v
 <div id=drop><div class=inside><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#bb86ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 35H11a9 9 0 0 1 0-18 13 13 0 0 1 25 0 9 9 0 0 1 1 18h-3M24 40V20m-7 7 7-7 7 7"/></svg><strong>Try manual editing now</strong><button class=primary onclick="pick.click()">Choose video &nbsp; →</button><small>Or drop a video here · MP4 · MOV · WebM</small></div></div>
 <input type=file id=pick accept="video/*" hidden><footer>✓ &nbsp; Your video stays on your device</footer></main>
 <section id=how><h2>How the AI editor will work</h2><div class=row><article><b>01 &nbsp; Find highlights</b><p>Cliply will scan your video for standout moments, like a punchline or a surprising answer.</p></article><article><b>02 &nbsp; Cut clips</b><p>AI will choose where each clip starts and ends so the setup and payoff stay together.</p></article><article><b>03 &nbsp; Edit for social</b><p>Cliply will trim pauses, reframe the action for vertical screens and add captions.</p></article></div></section>
-<dialog id=modal><button id=close aria-label=Close onclick="modal.close()">×</button><h2 id=heading>Clip studio</h2><div id=editor><video id=v playsinline controls></video><label>Start <output id=time>0s</output><input type=range id=seek min=0 value=0 step=.1></label><div class=row><select id=len aria-label=Length><option value=15>15 sec</option><option value=30>30 sec</option><option value=60>60 sec</option></select><button class=outline id=preview>Preview</button><button class=primary id=save>Export</button></div><a id=result></a><button id=store disabled>Save project to dashboard</button></div><p id=note></p></dialog>
+<dialog id=account>
+<button class=outline style="float:right" onclick="this.closest('dialog').close()">Close</button>
+<h2>My account</h2>
+<form id=signin>
+<p>Get a sign-in link by email. Open it in this browser.</p>
+<label>Email<input type=email id=mail autocomplete=email required placeholder="you@example.com"></label>
+<button class=primary>Send sign-in link</button>
+<button type=button id=google hidden>Continue with Google</button>
+</form>
+<div id=member hidden>
+<strong id=identity></strong> · <button id=logout>Sign out</button>
+<p>Your saved edits include the project name, source size, start and length. Select the original video to resume. Local projects stay on this device after sign-out.</p>
+<div id=remote></div>
+</div>
+<p role=status id=message></p>
+</dialog>
+<style>
+#account input{padding:15px;margin:10px 0 16px}
+#account button:not(.primary){color:#d9c7ff;padding:10px}
+#remote div{padding:12px 0;border-top:1px solid #403459;overflow-wrap:anywhere}
+#account strong{overflow-wrap:anywhere}
+#portable{margin:16px 0;color:#c4addf;font-size:14px;display:flex;flex-wrap:wrap;gap:18px}
+#portable button:hover{color:white}
+#cloudSave{color:#c8aaff}
+</style>
+<dialog id=modal><button id=close aria-label=Close onclick="modal.close()">×</button><h2 id=heading>Clip studio</h2><div id=editor><video id=v playsinline controls></video><label>Start <output id=time>0s</output><input type=range id=seek min=0 value=0 step=.1></label><div class=row><select id=len aria-label=Length><option value=15>15 sec</option><option value=30>30 sec</option><option value=60>60 sec</option></select><button class=outline id=preview>Preview</button><button class=primary id=save>Export</button></div><a id=result></a><button id=store disabled>Save project to dashboard</button><div class=row style="font-size:14px;margin-top:14px"><button id=exportEdit>Download edit (.json)</button><button hidden id=cloudSave>Save to account</button></div></div><p id=note></p></dialog>
 <script>
 const $=s=>document.getElementById(s),v=$('v'),seek=$('seek'),out=$('result'),note=$('note'),save=$('save'),preview=$('preview'),modal=$('modal'),drop=$('drop'),len=$('len')
 let busy=false,end=0,rec,src
@@ -158,4 +183,87 @@ banner.ondragover=e=>{e.preventDefault();banner.classList.add('over')}
 banner.ondragleave=()=>banner.classList.remove('over')
 banner.ondrop=e=>{e.preventDefault();banner.classList.remove('over');openFile(e.dataTransfer.files[0])}
 
+const account=$('account'),msg=$('message')
+let api,userId,pendingEdit
+function settings(){
+ return {id:current.id,title:current.name.slice(0,120),seconds:+seek.value,duration:+len.value,bytes:current.file.size}
+}
+function resumeEdit(item){
+ if(!item||typeof item.title!=='string'||!Number.isFinite(item.seconds)||item.seconds<0||![15,30,45,60].includes(item.duration)||!Number.isSafeInteger(item.bytes)||item.bytes<=0) return alert('Invalid Cliply edit.')
+ pendingEdit=item
+ account.close()
+ $('notice').textContent='Choose the original video for '+item.title
+ $('source').click()
+}
+$('source').onchange=e=>{
+ const file=e.target.files[0],r=pendingEdit;e.target.value=''
+ if(!file||!r)return
+ if(file.size!==r.bytes){alert('The size does not match. Please load the edit again with the original video.');return}
+ $('notice').textContent=''
+ openFile(file,{name:r.title,start:r.seconds,length:String(r.duration),file,kind:'project',id:crypto.randomUUID()})
+}
+$('editFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value=''
+ if(!f)return
+ try{if(f.size>4096)throw Error();resumeEdit(JSON.parse(await f.text()))}catch{alert('Choose a Cliply edit file.')}
+}
+$('exportEdit').onclick=()=>{
+ if(!current||busy||preview.disabled)return
+ const a=document.createElement('a')
+ a.download='Cliply-edit.json'
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(settings())],{type:'application/json'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ note.textContent='Edit downloaded. Use Import edit in Dashboard with your original video to resume.'
+}
+async function listEdits(){
+ const owner=userId
+ $('remote').replaceChildren()
+ if(!owner)return
+ const {data,error}=await api.from('cliply_edits').select('id,title,seconds,duration,bytes').eq('owner_id',owner).order('saved',{ascending:false})
+ if(owner!==userId)return
+ if(error){msg.textContent='Could not load saved edits.';return}
+ if(!data.length)$('remote').textContent='No cloud edits yet.'
+ for(const item of data){
+ const line=el('div',item.title+' · '+item.seconds+'s → '+item.duration+' sec')
+ const open=el('button','Choose video'),del=el('button','Delete')
+ open.onclick=()=>resumeEdit(item)
+ del.onclick=async()=>{
+ if(!confirm('Remove this edit from your account?'))return
+ const {error}=await api.from('cliply_edits').delete().eq('owner_id',owner).eq('id',item.id)
+ if(error)msg.textContent='Delete failed.';else listEdits()}
+ line.append(document.createElement('br'),open,del);$('remote').append(line)
+ }
+}
+$('cloudSave').onclick=async()=>{
+ if(!userId||busy||preview.disabled)return
+ if(!confirm('Save this project name, video size and trim settings to your account? The video stays here.'))return
+ const {error}=await api.from('cliply_edits').upsert({...settings(),owner_id:userId,saved:new Date().toISOString()})
+ note.textContent=error?'Could not save your edit.':'Edit saved to your account.'
+}
+async function accounts(){
+ const cfg=document.querySelector('meta[name=cliply-auth]')
+ if(!cfg)return
+ const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')
+ api=createClient(cfg.content,cfg.dataset.key,{auth:{flowType:'pkce'}})
+ api.auth.onAuthStateChange((event,session)=>{
+ userId=session?.user.id
+ $('identity').textContent=session?.user.email||''
+ $('signin').hidden=!!userId;$('member').hidden=!userId
+ $('cloudSave').hidden=!userId
+ $('login').hidden=false;$('login').textContent=userId?'My account':'Sign in'
+ if(!userId)$('remote').replaceChildren()
+ if(event==='SIGNED_IN'&&location.hash!=='#dashboard')location.hash='dashboard'
+ })
+ $('login').onclick=()=>{msg.textContent='';account.showModal();listEdits()}
+ $('logout').onclick=async()=>{const {error}=await api.auth.signOut({scope:'local'});if(error)msg.textContent='Sign out failed.';else account.close()}
+ $('signin').onsubmit=async e=>{
+ e.preventDefault()
+ const btn=e.submitter;btn.disabled=true
+ const {error}=await api.auth.signInWithOtp({email:$('mail').value.trim(),options:{emailRedirectTo:location.origin+'/'}})
+ msg.textContent=error?'Email could not be sent. Please try again later.':'Check your email for your link.'
+ btn.disabled=false}
+ $('google').hidden=cfg.dataset.google!=='true'
+ $('google').onclick=async()=>{const {error}=await api.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)msg.textContent='Google sign-in unavailable.'}
+}
+accounts().catch(()=>{$('notice').textContent='Accounts unavailable. Local editing still works.'})
 </script></html>
