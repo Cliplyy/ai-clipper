@@ -80,6 +80,7 @@ main{text-align:center;position:relative;isolation:isolate;padding:clamp(62px,9v
 <div id=picker>
 <div class=bar><select id=mode aria-label="Highlight method"><option value="">Audio peaks</option><option value="motion">Scene changes</option><option value="english">AI · English</option><option value="norwegian">AI · Norwegian</option></select><button id=scan class=primary>✦ Find highlights</button><button id=cancelScan hidden>Cancel</button></div>
 <div id=scanMsg role=status></div><div id=choices></div>
+<div id=captionTools hidden><div class=bar><label><input type=checkbox id=burn checked> Caption export</label><button id=srt>Download .srt</button></div><small>Auto captions · Check the text and approximate timings before sharing.</small></div>
 </div>
 <div class=bar><b>02 &nbsp; Trim & frame</b><output id=time></output></div>
 <input aria-label="Start time" type=range id=seek min=0 value=0 step=.1>
@@ -120,7 +121,7 @@ function openFile(f,row){if(!f||busy)return;resetScan();document.querySelectorAl
 $('pick').onchange=e=>{openFile(e.target.files[0]);e.target.value=''}
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');openFile(e.dataTransfer.files[0])}
 v.onerror=()=>{cancelScan();$('scan').disabled=save.disabled=preview.disabled=true;scanMsg.textContent='Unsupported source';note.textContent='Cannot read this video. Try an H.264 MP4.'}
-v.onloadedmetadata=()=>{if(!current)return;if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration<=0){v.onerror();return} $('scan').disabled=seek.disabled=false;$('spec').textContent=clock(v.duration)+' · '+v.videoWidth+' × '+v.videoHeight;seek.max=Math.max(0,v.duration-.2);seek.value=current.start;v.currentTime=current.start;len.value=current.length;$('time').textContent=seek.value+'s';$('store').disabled=false;save.disabled=preview.disabled=false;times();note.textContent='9:16 · 720 × 1280 · Export runs in real time. Keep this tab visible.'}
+v.onloadedmetadata=()=>{if(!current)return;if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration<=0){v.onerror();return} $('scan').disabled=seek.disabled=false;$('spec').textContent=clock(v.duration)+' · '+v.videoWidth+' × '+v.videoHeight;seek.max=Math.max(0,v.duration-.2);seek.value=current.start;v.currentTime=current.start;len.value=current.length;if(current.highlights?.length){analysis={saved:true,starts:current.highlights,words:[],warning:''};showPicks(false)}$('time').textContent=seek.value+'s';$('store').disabled=false;save.disabled=preview.disabled=false;times();note.textContent='9:16 · 720 × 1280 · Export runs in real time. Keep this tab visible.'}
 seek.oninput=()=>{change();v.pause();end=0;v.currentTime=+seek.value;times();for(const b of choices.children)b.classList.remove('chosen')}
 modal.oncancel=e=>{if(busy)e.preventDefault()};modal.onclose=()=>{resetScan();v.pause();end=0;clearLink();if(src)URL.revokeObjectURL(src);src=null;current=artifact=null}
 function stop(){end=0;v.pause();if(rec?.state==='recording')rec.stop()}
@@ -152,7 +153,15 @@ save.onclick=async()=>{
  v.currentTime=start
  if(v.seeking)await new Promise(r=>v.addEventListener('seeked',r,{once:true}))
  if(finished)return
- const draw=()=>ctx.drawImage(v,(720-w)*Number(crop.value)/100,(1280-h)/2,w,h)
+ const cues=$('burn').checked?captionCues(analysis?.words||[],start,until):[]
+ const draw=()=>{
+ ctx.drawImage(v,(720-w)*Number(crop.value)/100,(1280-h)/2,w,h)
+ const cue=cues.find(x=>v.currentTime>=x.from&&v.currentTime<x.to)
+ if(!cue)return
+ ctx.save();ctx.font='bold 43px sans-serif';ctx.textAlign='center'
+ ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(32,944,656,78)
+ ctx.fillStyle='white';ctx.fillText(cue.text,360,998,620);ctx.restore()
+ }
  draw();stream=c.captureStream(30);original=v.captureStream()
  original.getAudioTracks().forEach(t=>stream.addTrack(t))
  for(const type of ['video/webm;codecs=vp8,opus','video/webm','video/mp4']){
@@ -268,11 +277,11 @@ banner.ondrop=e=>{e.preventDefault();banner.classList.remove('over');openFile(e.
 const account=$('account'),msg=$('message')
 let api,userId,pendingEdit
 function settings(){
- return {id:current.id,title:current.name.slice(0,120),seconds:+seek.value,duration:+len.value,bytes:current.file.size}
+ return {id:current.id,title:current.name.slice(0,120),seconds:+seek.value,duration:+len.value,bytes:current.file.size,crop:+crop.value,highlights:analysis?.starts||[]}
 }
-function resumeEdit(item){
+function resumeEdit(item,owner=null){
  if(!item||typeof item.title!=='string'||!Number.isFinite(item.seconds)||item.seconds<0||![15,30,45,60].includes(item.duration)||!Number.isSafeInteger(item.bytes)||item.bytes<=0) return alert('Invalid Cliply edit.')
- pendingEdit=item
+ pendingEdit={...item,cloudId:owner===userId&&owner?item.id:null}
  account.close()
  $('notice').textContent='Choose the original video for '+item.title
  $('source').click()
@@ -282,7 +291,7 @@ $('source').onchange=e=>{
  if(!file||!r)return
  if(file.size!==r.bytes){alert('The size does not match. Please load the edit again with the original video.');return}
  $('notice').textContent=''
- openFile(file,{name:r.title,crop:Number.isFinite(r.crop)?r.crop:50,start:r.seconds,length:String(r.duration),file,kind:'project',id:crypto.randomUUID()})
+ openFile(file,{cloudId:r.cloudId,highlights:Array.isArray(r.highlights)?r.highlights.filter(t=>Number.isFinite(t)&&t>=0).slice(0,5):[],name:r.title,crop:Number.isFinite(r.crop)?r.crop:50,start:r.seconds,length:String(r.duration),file,kind:'project',id:crypto.randomUUID()})
 }
 $('editFile').onchange=async e=>{
  const f=e.target.files[0];e.target.value=''
@@ -301,14 +310,14 @@ async function listEdits(){
  const owner=userId
  $('remote').replaceChildren()
  if(!owner)return
- const {data,error}=await api.from('cliply_edits').select('id,title,seconds,duration,bytes').eq('owner_id',owner).order('saved',{ascending:false})
+ const {data,error}=await api.from('cliply_edits').select('id,title,seconds,duration,bytes,crop,highlights').eq('owner_id',owner).order('saved',{ascending:false})
  if(owner!==userId)return
  if(error){msg.textContent='Could not load saved edits.';return}
  if(!data.length)$('remote').textContent='No cloud edits yet.'
  for(const item of data){
  const line=el('div',item.title+' · '+item.seconds+'s → '+item.duration+' sec')
  const open=el('button','Choose video'),del=el('button','Delete')
- open.onclick=()=>resumeEdit(item)
+ open.onclick=()=>resumeEdit(item,owner)
  del.onclick=async()=>{
  if(!confirm('Remove this edit from your account?'))return
  const {error}=await api.from('cliply_edits').delete().eq('owner_id',owner).eq('id',item.id)
@@ -318,8 +327,8 @@ async function listEdits(){
 }
 $('cloudSave').onclick=async()=>{
  if(!userId||busy||preview.disabled)return
- if(!confirm('Save project name, video size and timing to your account? Crop position stays local. The video stays here.'))return
- const {error}=await api.from('cliply_edits').upsert({...settings(),owner_id:userId,saved:new Date().toISOString()})
+ if(!confirm('Save the name, file size, crop and highlight times? Video and transcript stay on this device.'))return
+ const {error}=await api.from('cliply_edits').upsert({...settings(),id:current.cloudId||current.id,owner_id:userId,saved:new Date().toISOString()})
  note.textContent=error?'Could not save your edit.':'Edit saved to your account.'
 }
 async function accounts(){
@@ -335,16 +344,17 @@ async function accounts(){
  $('login').hidden=false;$('login').textContent=userId?'My account':'Sign in'
  if(!userId)$('remote').replaceChildren()
  if(event==='SIGNED_IN'&&account.open) setTimeout(listEdits,0)
- if(event==='SIGNED_IN'&&location.hash!=='#dashboard')location.hash='dashboard'
+ if(event==='SIGNED_IN'&&!current&&location.hash!=='#dashboard')location.hash='dashboard'
  })
  $('login').onclick=()=>{msg.textContent='';account.showModal();listEdits()}
  $('logout').onclick=async()=>{const {error}=await api.auth.signOut({scope:'local'});if(error)msg.textContent='Sign out failed.';else account.close()}
  $('signin').onsubmit=async e=>{
  e.preventDefault()
  const btn=e.submitter||$('signin').querySelector('.primary');btn.disabled=true
+ try{
  const {error}=await api.auth.signInWithOtp({email:$('mail').value.trim(),options:{emailRedirectTo:location.origin+'/'}})
  msg.textContent=error?'Email could not be sent. Please try again later.':'Check your email for your link.'
- btn.disabled=false}
+  }catch{msg.textContent='Connection failed. Try again.'}finally{btn.disabled=false}}
  $('google').hidden=cfg.dataset.google!=='true'
  $('google').onclick=async()=>{const {error}=await api.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)msg.textContent='Google sign-in unavailable.'}
 }
@@ -360,13 +370,15 @@ function rankClips(levels,seconds,length,words=[]){
   const mean=energy.reduce((a,b)=>a+b,0)/(energy.length||1)
   const high=Math.max(0,...energy)
   const contrast=energy.reduce((a,b,i)=>a+Math.abs(b-(energy[i-1]||0)),0)/(energy.length||1)
-  const speech=words.filter(x=>x.timestamp[0]>=start&&x.timestamp[0]<end)
+  const speech=words.filter(x=>x.timestamp[0]<end&&(x.timestamp[1]??x.timestamp[0]+1)>start)
   const text=speech.map(x=>x.text).join(' ').trim()
   const unique=new Set(text.toLowerCase().match(/[\p{L}\d]+/gu)||[]).size
   const hook=/[?!]|\b(why|how|secret|never|but|hvorfor|hvordan|aldri|men|hemmeligheten)\b/i.test(text)
   const boundary=(energy[0]||0)+(energy.at(-1)||0)
   const middle=energy.slice(Math.floor(energy.length*.25),Math.ceil(energy.length*.75)).reduce((a,b)=>a+b,0)/(energy.length||1)
-  const score=middle*.25+mean+high*.45+contrast*.65-boundary*.15+Math.min(1,unique/(length*1.6))+(hook ? .45 : 0)+(speech.length&&speech[0].timestamp[0]-start<1 ? .25 : 0)
+  const cutStart=speech.length&&speech[0].timestamp[0]<start-.2
+  const cutEnd=speech.length&&speech.at(-1).timestamp[1]>end+.2
+  const score=(cutStart?-.8:0)+(cutEnd?-.65:0)+middle*.25+mean+high*.45+contrast*.65-boundary*.15+Math.min(1,unique/(length*1.6))+(hook ? .45 : 0)+(speech.length&&!cutStart&&speech[0].timestamp[0]-start<1 ? .25 : 0)
   if(high>.01||text)options.push({start,end,score,text})
  }
  for(const p of options.sort((a,b)=>b.score-a.score)){
@@ -391,15 +403,17 @@ function cancelScan(){
  $('cancelScan').hidden=true;$('scan').disabled=false
 }
 function resetScan(){
- cancelScan();analysis=null;choices.replaceChildren();scanMsg.textContent='Find up to 3 clips. Silent videos and files over 250 MB or 20 min use scene analysis.'
+ cancelScan();analysis=null;$('captionTools').hidden=true;choices.replaceChildren();scanMsg.textContent='Find up to 3 clips. Silent videos and files over 250 MB or 20 min use scene analysis.'
 }
 function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 function showPicks(selectFirst=true){
  if(!analysis)return
  const {levels,words,warning}=analysis
- const list=rankClips(levels,v.duration,+len.value,words)
+ const list=analysis.saved?analysis.starts.filter(t=>t<v.duration).map(start=>({start,end:Math.min(v.duration,start+Number(len.value))})):rankClips(levels,v.duration,+len.value,words)
+ analysis.starts=list.map(p=>p.start)
+ $('captionTools').hidden=!words.length
  choices.replaceChildren()
- scanMsg.textContent=warning+(list.length?(analysis.visual?'Scene changes':words.length?'Speech + audio':'Audio peaks')+' · Select a moment to preview it.':'No clear highlights found. Try manual trimming.')
+ scanMsg.textContent=warning+(list.length?(analysis.saved?'Saved highlights':analysis.visual?'Scene changes':words.length?'Speech + audio':'Audio peaks')+' · Select a moment to preview it.':'No clear highlights found. Try manual trimming.')
  for(const [i,p] of list.entries()){
   const btn=el('button',(i+1)+'   ·   '+clock(p.start)+' – '+clock(p.end))
   if(p.text)btn.append(el('small',p.text.slice(0,95)))
@@ -407,6 +421,28 @@ function showPicks(selectFirst=true){
   if(!selectFirst&&p.start===+seek.value)btn.classList.add('chosen');choices.append(btn)
  }
  if(selectFirst&&list.length){seek.value=list[0].start;seek.oninput();choices.firstChild.classList.add('chosen')}
+}
+function captionCues(words,start,end){
+ const cues=[]
+ words.forEach(({timestamp:[a,b],text},i)=>{
+  const stop=Math.min(b>a?b:a+4,words[i+1]?.timestamp[0]??Infinity)
+  const parts=text.trim().split(/\s+/).filter(Boolean)
+  const count=Math.ceil(parts.length/5)
+  for(let j=0;j<count;j++){
+   const from=Math.max(start,a+(stop-a)*j/count),to=Math.min(end,a+(stop-a)*(j+1)/count)
+   if(to-from>.05)cues.push({from,to,text:parts.slice(j*5,j*5+5).join(' ')})
+  }
+ })
+ return cues
+}
+$('srt').onclick=()=>{
+ const start=+seek.value,cues=captionCues(analysis?.words||[],start,Math.min(v.duration,start+Number(len.value)))
+ if(!cues.length){note.textContent='No speech detected in this selection.';return}
+ const stamp=t=>new Date(Math.round((t-start)*1000)).toISOString().slice(11,23).replace('.',',')
+ const text=cues.map((c,i)=>[i+1,stamp(c.from)+' --> '+stamp(c.to),c.text].join('\n')).join('\n\n')
+ const a=document.createElement('a')
+ a.download='cliply-'+start+'.srt';a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 function recognize(samples,lang){
  return new Promise((resolve,reject)=>{
