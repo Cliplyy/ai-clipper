@@ -214,7 +214,7 @@ async function persist(){
  finally{$('store').disabled=false}
 }
 $('store').onclick=persist
-function change(){artifact=null;clearLink();$('store').textContent='Save project to dashboard'}
+function change(){if(current&&!busy&&!preview.disabled)note.textContent='9:16 · 720 × 1280 · Export runs in real time.';artifact=null;clearLink();$('store').textContent='Save project to dashboard'}
 len.onchange=change
 function el(tag,label){const n=document.createElement(tag);n.textContent=label;return n}
 function release(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('grid').replaceChildren()}
@@ -394,7 +394,7 @@ function resetScan(){
  cancelScan();analysis=null;choices.replaceChildren();scanMsg.textContent='Find up to 3 clips. Silent videos and files over 250 MB or 20 min use scene analysis.'
 }
 function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
-function showPicks(){
+function showPicks(selectFirst=true){
  if(!analysis)return
  const {levels,words,warning}=analysis
  const list=rankClips(levels,v.duration,+len.value,words)
@@ -404,9 +404,9 @@ function showPicks(){
   const btn=el('button',(i+1)+'   ·   '+clock(p.start)+' – '+clock(p.end))
   if(p.text)btn.append(el('small',p.text.slice(0,95)))
   btn.onclick=()=>{if(busy)return;v.pause();seek.value=p.start;seek.oninput();for(const b of choices.children)b.classList.toggle('chosen',b===btn);preview.click()}
-  choices.append(btn)
+  if(!selectFirst&&p.start===+seek.value)btn.classList.add('chosen');choices.append(btn)
  }
- if(list.length){seek.value=list[0].start;seek.oninput();choices.firstChild.classList.add('chosen')}
+ if(selectFirst&&list.length){seek.value=list[0].start;seek.oninput();choices.firstChild.classList.add('chosen')}
 }
 function recognize(samples,lang){
  return new Promise((resolve,reject)=>{
@@ -428,7 +428,7 @@ function recognize(samples,lang){
  function finish(data){clearTimeout(timer);w.terminate();URL.revokeObjectURL(url);abortScan=null;data?resolve(data):reject(Error())}
  abortScan=()=>finish(null)
  w.onerror=()=>finish(null)
- w.onmessage=({data})=>{if(data.progress){scanMsg.textContent='Transcribing speech locally…';return}
+ w.onmessage=({data})=>{if(data.progress){scanMsg.textContent='Audio suggestions ready. Transcribing speech locally…';return}
  finish(data.words?.filter(x=>x.timestamp&&Number.isFinite(x.timestamp[0])&&typeof x.text==='string'))}
  w.postMessage({samples,lang},[samples.buffer])
  })
@@ -437,7 +437,7 @@ $('cancelScan').onclick=()=>{cancelScan();scanMsg.textContent='Analysis stopped.
 $('mode').onchange=()=>{resetScan();if($('mode').value==='motion'){scanMsg.textContent='Compare video frames without using audio.';return}if($('mode').value)scanMsg.textContent='Whisper downloads a speech model on first use. Analysis runs on your device and may take several minutes.'}
 $('scan').onclick=async()=>{
  if(!current||busy||preview.disabled)return
- resetScan()
+ change();resetScan()
  
  const token=scanId,lang=$('mode').value
  $('scan').disabled=true;$('cancelScan').hidden=false
@@ -459,16 +459,16 @@ $('scan').onclick=async()=>{
  let words=[],warning=''
  if(lang){
  analysis={levels,words,warning:''};showPicks();
- scanMsg.textContent='Loading Whisper… First use requires an internet connection.'
+ scanMsg.textContent='Audio suggestions ready. Loading Whisper… First use requires internet.'
  try{words=await recognize(samples,lang)}catch{}
- if(!words.length)warning='Speech analysis unavailable. Using sound peaks instead. '
+ if(!words.length)warning='No transcript available. Using sound peaks instead. '
  }
  if(token!==scanId||busy)return
- analysis={levels,words,warning};showPicks()
+ analysis={levels,words,warning};showPicks(!lang)
  }catch{if(token===scanId)await scenes(token)}
  finally{if(token===scanId)cancelScan()}
 }
-len.onchange=()=>{change();if(!busy){times();if(analysis)showPicks();else change()}}
+len.onchange=()=>{change();if(!busy){times();change();if(analysis)showPicks()}}
 const crop=$('crop'),meter=$('meter')
 function frame(){v.style.objectPosition=crop.value+'% 50%'}
 function times(){
