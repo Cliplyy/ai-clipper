@@ -80,7 +80,7 @@ main{text-align:center;position:relative;isolation:isolate;padding:clamp(62px,9v
 <div id=picker>
 <div class=bar><label for=genre>Content</label><select id=genre><option value=general>General</option><option value=gaming>Gaming</option><option value=podcast>Podcast</option></select></div>
 <div class=bar><select id=mode aria-label="Highlight method"><option value="">Audio peaks</option><option value="motion">Scene changes</option><option value="english">AI · English</option><option value="norwegian">AI · Norwegian</option></select><button id=scan class=primary>✦ Find highlights</button><button id=cancelScan hidden>Cancel</button></div>
-<div id=scanMsg role=status></div><div id=choices></div>
+<progress id=scanProgress aria-label="Analyzed video" max=1 value=0 hidden style="width:100%;accent-color:#ba9aff"></progress><div id=scanMsg role=status></div><div id=choices></div>
 <div id=captionTools hidden><div class=bar><label><input type=checkbox id=burn checked> Caption export</label><button id=srt>Download .srt</button></div><small>Auto captions · Check the text and approximate timings before sharing.</small></div>
 </div>
 <div class=bar><b>02 &nbsp; Trim & frame</b><output id=time></output></div>
@@ -446,11 +446,11 @@ function envelope(samples,rate){
 let scanId=0,worker,analysis,abortScan
 const scanMsg=$('scanMsg'),choices=$('choices')
 function cancelScan(){
- scanId++;worker?.terminate();worker=null;abortScan?.();abortScan=null
+ $('scanProgress').hidden=true;scanId++;worker?.terminate();worker=null;abortScan?.();abortScan=null
  $('cancelScan').hidden=true;$('scan').disabled=false
 }
 function resetScan(){
- cancelScan();analysis=null;$('captionTools').hidden=true;choices.replaceChildren();scanMsg.textContent='Find up to 5 clips. Silent videos and files over 250 MB or 20 min use scene analysis.'
+ cancelScan();analysis=null;$('captionTools').hidden=true;choices.replaceChildren();scanMsg.textContent='Find up to 5 clips. Long recordings are processed locally in one-minute sections.'
 }
 function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 $('genre').onchange=()=>{if(analysis&&!analysis.saved&&!busy){v.pause();end=0;showPicks()}}
@@ -495,27 +495,92 @@ $('srt').onclick=()=>{
  a.download='cliply-'+start+'.srt';a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-function recognize(samples,lang){
+// Decode one minute at a time. Keep only levels and timestamps between windows.
+async function scanLongVideo(token,lang){
+ const file=current.file,duration=v.duration
+ const {Input,BlobSource,ALL_FORMATS,AudioBufferSink}=await import('https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs')
+ if(token!==scanId)return
+ const input=new Input({source:new BlobSource(file),formats:ALL_FORMATS})
+ const levels=[],words=[]
+ let failed=false
+ try{
+  const track=await input.getPrimaryAudioTrack()
+  if(!track||!await track.canDecode())throw Error('Audio unavailable')
+  const sink=new AudioBufferSink(track)
+  const origin=Math.max(0,await input.getFirstTimestamp())
+  const step=60
+  for(let start=0;start<duration;start+=step){
+   if(token!==scanId)return
+   const end=Math.min(duration,start+step)
+   const label='Part '+(1+start/step)+' of '+Math.ceil(duration/step)+' · '
+   scanMsg.textContent=label+'Reading audio locally…'
+   const ctx=new OfflineAudioContext(1,Math.max(1,Math.round((end-start)*16000)),16000)
+   // Merge small codec frames before resampling. Preserve gaps and track offsets.
+   let mono,rate
+   for await(const frame of sink.buffers(origin+start,origin+end)){
+    if(token!==scanId)return
+    const b=frame.buffer
+    if(!mono){
+     rate=b.sampleRate
+     mono=ctx.createBuffer(1,Math.max(1,Math.ceil((end-start)*rate)),rate)
+    }
+    if(rate!==b.sampleRate)throw Error('Sample rate changed')
+    const pos=Math.round((frame.timestamp-origin-start)*rate)
+    const dest=mono.getChannelData(0)
+    for(let c=0;c<b.numberOfChannels;c++){
+     const channel=b.getChannelData(c)
+     for(let i=Math.max(0,-pos),last=Math.min(channel.length,dest.length-pos);i<last;i++)
+      dest[pos+i]+=channel[i]/b.numberOfChannels
+    }
+   }
+   if(mono){
+    const node=ctx.createBufferSource()
+    node.buffer=mono;node.connect(ctx.destination);node.start()
+   }
+   const samples=(await ctx.startRendering()).getChannelData(0).slice()
+   if(token!==scanId)return
+   const part=envelope(samples,16000)
+   levels.push(...part)
+   if(lang&&!failed&&part.some(x=>x>.0001)){
+    scanMsg.textContent=label+'Loading speech model…'
+    try{
+     const chunks=await recognize(samples,lang,label)
+     for(const {timestamp:[a,b],text} of chunks){
+      const from=Math.max(0,a)+start,to=Math.min(end,start+(b>a?b:a+4))
+      if(to>from)words.push({timestamp:[from,to],text})
+     }
+    }catch{failed=true}
+   }
+   if(token!==scanId)return
+   $('scanProgress').value=end/duration
+  }
+  if(!words.length&&!levels.some(x=>x>.0001))throw Error('Silent video')
+  const warning=failed?'Speech interrupted. Audio ranking available. ':lang&&!words.length?'No speech detected. ':''
+  analysis={levels,words,warning};showPicks()
+ }finally{input.dispose()}
+}
+function recognize(samples,lang,label=''){
  return new Promise((resolve,reject)=>{
  const script=`
+ let transcribe
  self.onmessage=async({data})=>{
  try{
  const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js')
  env.allowLocalModels=false
  env.backends.onnx.wasm.numThreads=1
- const transcribe=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny',{device:'wasm',dtype:'q8'})
+ transcribe??=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny',{device:'wasm',dtype:'q8'})
  self.postMessage({progress:true})
  const r=await transcribe(data.samples,{language:data.lang,task:'transcribe',chunk_length_s:30,stride_length_s:5,return_timestamps:true})
  self.postMessage({words:r.chunks||[]})
  }catch{self.postMessage({failed:true})}
  }`
  const url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}))
- const w=worker=new Worker(url,{type:'module'})
+ const w=worker??=new Worker(url,{type:'module'})
  const timer=setTimeout(()=>finish(null),120000)
- function finish(data){clearTimeout(timer);w.terminate();URL.revokeObjectURL(url);abortScan=null;data?resolve(data):reject(Error())}
+ function finish(data){clearTimeout(timer);if(!data){w.terminate();worker=null}URL.revokeObjectURL(url);abortScan=null;data?resolve(data):reject(Error())}
  abortScan=()=>finish(null)
  w.onerror=()=>finish(null)
- w.onmessage=({data})=>{if(data.progress){scanMsg.textContent='Audio suggestions ready. Transcribing speech locally…';return}
+ w.onmessage=({data})=>{if(data.progress){scanMsg.textContent=label+'Transcribing speech locally…';return}
  finish(data.words?.filter(x=>x.timestamp&&Number.isFinite(x.timestamp[0])&&typeof x.text==='string'))}
  w.postMessage({samples,lang},[samples.buffer])
  })
@@ -530,7 +595,18 @@ $('scan').onclick=async()=>{
  $('scan').disabled=true;$('cancelScan').hidden=false
  v.pause();end=0;scanMsg.textContent='Reading the audio track…'
  try{
- if(lang==='motion'||current.file.size>250*1024*1024||v.duration>1200){await scenes(token);return}
+ if(lang==='motion'){await scenes(token);return}
+ if(current.file.size>250*1024*1024||v.duration>1200){
+  $('scanProgress').value=0;$('scanProgress').hidden=false
+  try{await scanLongVideo(token,lang)}
+  catch{
+   if(token!==scanId)return
+   $('scanProgress').hidden=true
+   await scenes(token)
+   if(token===scanId)scanMsg.textContent='Audio unavailable. '+scanMsg.textContent
+  }
+  return
+ }
  const raw=await current.file.arrayBuffer()
  if(token!==scanId)return
  const ctx=new OfflineAudioContext(1,1,16000)
