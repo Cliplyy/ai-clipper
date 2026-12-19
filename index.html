@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Cliply AI • Video studio</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name="cliply-auth" content="https://xxhpdgdkofgyoqbwkbmv.supabase.co" data-key="sb_publishable_knVooiLz8h3sUgqeLOoN5Q_0XtYfbTB"><meta name=viewport content="width=device-width,initial-scale=1"><title>Cliply AI • Video studio</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#06050b;color:white;font:16px Arial,sans-serif;min-height:100vh}header,nav,.logo,.row{display:flex;align-items:center;gap:28px}header{justify-content:space-between;padding:22px 6%;border-bottom:1px solid #ffffff14}.logo{gap:9px;font-size:26px;letter-spacing:-1.3px;font-weight:750}.logo small{color:#ba92ff;font-size:16px;letter-spacing:0}button,a{cursor:pointer;color:inherit;font:inherit;text-decoration:none}button{background:none;border:0;padding:0}nav,footer,p{color:#aaa6bb}nav,header button{font-size:14px}button:hover,a:hover{color:#ddc6ff}.primary,.outline{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:14px 24px;border-radius:12px;font-weight:bold}.primary{background:linear-gradient(115deg,#9854ff,#6920f5);box-shadow:0 0 30px #772cff55,inset 0 1px #ffffff65;transition:.2s}.primary:hover{transform:translateY(-2px);box-shadow:0 0 34px #883aff88}.outline{border:1px solid #ffffff35;background:#ffffff08;padding:11px 18px}
 main{text-align:center;position:relative;isolation:isolate;padding:clamp(62px,9vh,110px) 18px 70px;background:radial-gradient(ellipse at 50% 45%,#37137155,transparent 60%)}canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.tag{display:inline-block;color:#d2b6ff;font-size:11px;font-weight:bold;letter-spacing:2px;border:1px solid #9e57ff55;background:#210f38;padding:9px 16px;border-radius:32px}h1{font-size:clamp(44px,7vw,102px);line-height:1;letter-spacing:-.068em;margin:25px 0 20px}h1 span{background:linear-gradient(100deg,#decaff,#9850ff 48%,#eb94ff);background-clip:text;color:transparent}p{line-height:1.55;margin:12px auto 28px;max-width:510px;font-size:18px}
@@ -51,7 +51,7 @@ main{text-align:center;position:relative;isolation:isolate;padding:clamp(62px,9v
 <button class=outline style="float:right" onclick="this.closest('dialog').close()">Close</button>
 <h2>My account</h2>
 <form id=signin>
-<p>Get a sign-in link by email. Open it in this browser.</p>
+<p>Private beta for Cliply team members. Open the sign-in link in this browser.</p>
 <label>Email<input type=email id=mail autocomplete=email required placeholder="you@example.com"></label>
 <button class=primary>Send sign-in link</button>
 <button type=button id=google hidden>Continue with Google</button>
@@ -252,13 +252,14 @@ async function accounts(){
  $('cloudSave').hidden=!userId
  $('login').hidden=false;$('login').textContent=userId?'My account':'Sign in'
  if(!userId)$('remote').replaceChildren()
+ if(event==='SIGNED_IN'&&account.open) setTimeout(listEdits,0)
  if(event==='SIGNED_IN'&&location.hash!=='#dashboard')location.hash='dashboard'
  })
  $('login').onclick=()=>{msg.textContent='';account.showModal();listEdits()}
  $('logout').onclick=async()=>{const {error}=await api.auth.signOut({scope:'local'});if(error)msg.textContent='Sign out failed.';else account.close()}
  $('signin').onsubmit=async e=>{
  e.preventDefault()
- const btn=e.submitter;btn.disabled=true
+ const btn=e.submitter||$('signin').querySelector('.primary');btn.disabled=true
  const {error}=await api.auth.signInWithOtp({email:$('mail').value.trim(),options:{emailRedirectTo:location.origin+'/'}})
  msg.textContent=error?'Email could not be sent. Please try again later.':'Check your email for your link.'
  btn.disabled=false}
