@@ -306,15 +306,47 @@ $('exportEdit').onclick=()=>{
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  note.textContent='Edit downloaded. Use Import edit in Dashboard with your original video to resume.'
 }
-async function listEdits(){
- const owner=userId
- $('remote').replaceChildren()
+const editsEndpoint='https://cliply-api-production.up.railway.app/v1/edits'
+let editsRevision=0
+async function loadEdits(owner,offset){
+ const {data:{session}}=await api.auth.getSession()
+ if(!session||session.user.id!==owner)throw Error('Session changed')
+ try{
+  const response=await fetch(editsEndpoint+'?limit=31&offset='+offset,{
+   headers:{Authorization:'Bearer '+session.access_token},credentials:'omit',
+   redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)
+  })
+  if(response.ok){
+   const rows=await response.json()
+   if(Array.isArray(rows))return rows
+  }
+ }catch{/* Cold start, offline API or quota reached. Use Supabase with the same user. */}
+ if(owner!==userId)throw Error('Session changed')
+ const {data,error}=await api.from('cliply_edits').select('id,title,seconds,duration,bytes,crop,highlights')
+  .eq('owner_id',owner).order('saved',{ascending:false}).order('id',{ascending:false}).range(offset,offset+30)
+ if(error)throw error
+ return data
+}
+async function listEdits(offset=0){
+ const owner=userId,revision=++editsRevision
+ const remote=$('remote')
+ remote.replaceChildren()
  if(!owner)return
- const {data,error}=await api.from('cliply_edits').select('id,title,seconds,duration,bytes,crop,highlights').eq('owner_id',owner).order('saved',{ascending:false})
- if(owner!==userId)return
- if(error){msg.textContent='Could not load saved edits.';return}
- if(!data.length)$('remote').textContent='No cloud edits yet.'
- for(const item of data){
+ remote.textContent='Loading saved edits…'
+ let data
+ try{data=await loadEdits(owner,offset)}
+ catch{
+  if(owner!==userId||revision!==editsRevision)return
+  remote.textContent='Could not load saved edits. '
+  const retry=el('button','Try again')
+  retry.onclick=()=>listEdits(offset)
+  remote.append(retry)
+  return
+ }
+ if(owner!==userId||revision!==editsRevision)return
+ remote.replaceChildren()
+ if(!data.length&&!offset)remote.textContent='No cloud edits yet.'
+ for(const item of data.slice(0,30)){
  const line=el('div',item.title+' · '+item.seconds+'s → '+item.duration+' sec')
  const open=el('button','Choose video'),del=el('button','Delete')
  open.onclick=()=>resumeEdit(item,owner)
@@ -322,7 +354,11 @@ async function listEdits(){
  if(!confirm('Remove this edit from your account?'))return
  const {error}=await api.from('cliply_edits').delete().eq('owner_id',owner).eq('id',item.id)
  if(error)msg.textContent='Delete failed.';else listEdits()}
- line.append(document.createElement('br'),open,del);$('remote').append(line)
+ line.append(document.createElement('br'),open,del);remote.append(line)
+ }
+ for(const [label,next] of [['Previous',offset-30],['Next',offset+30]]){
+  if(next<0||(next>offset&&data.length<=30))continue
+  const button=el('button',label);button.onclick=()=>listEdits(next);remote.append(button)
  }
 }
 $('cloudSave').onclick=async()=>{
