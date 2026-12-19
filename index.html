@@ -78,6 +78,7 @@ main{text-align:center;position:relative;isolation:isolate;padding:clamp(62px,9v
 <div id=tools>
 <div class=bar><b>01 &nbsp; Highlights</b><select id=len aria-label=Length><option value=15>15 sec</option><option value=30>30 sec</option><option value=60>60 sec</option></select></div>
 <div id=picker>
+<div class=bar><label for=genre>Content</label><select id=genre><option value=general>General</option><option value=gaming>Gaming</option><option value=podcast>Podcast</option></select></div>
 <div class=bar><select id=mode aria-label="Highlight method"><option value="">Audio peaks</option><option value="motion">Scene changes</option><option value="english">AI · English</option><option value="norwegian">AI · Norwegian</option></select><button id=scan class=primary>✦ Find highlights</button><button id=cancelScan hidden>Cancel</button></div>
 <div id=scanMsg role=status></div><div id=choices></div>
 <div id=captionTools hidden><div class=bar><label><input type=checkbox id=burn checked> Caption export</label><button id=srt>Download .srt</button></div><small>Auto captions · Check the text and approximate timings before sharing.</small></div>
@@ -128,7 +129,7 @@ function stop(){end=0;v.pause();if(rec?.state==='recording')rec.stop()}
 v.ontimeupdate=()=>{if(end&&v.currentTime>=end)stop()};v.onended=stop
 preview.onclick=()=>{if(!v.paused){stop();return}v.currentTime=+seek.value;end=+seek.value + +len.value;v.play().catch(()=>note.textContent='Playback failed. Try an MP4 with H.264 video.')}
 v.onplay=()=>preview.textContent='Pause';v.onpause=()=>preview.textContent='Preview'
-function lock(b){if(b)cancelScan();busy=b;v.controls=!b;for(let el of [save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('mode'),$('store')])el.disabled=b}
+function lock(b){if(b)cancelScan();busy=b;v.controls=!b;for(let el of [save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('genre'),$('mode'),$('store')])el.disabled=b}
 save.onclick=async()=>{
  if(busy||preview.disabled)return
  change();lock(true);v.pause();end=0
@@ -395,7 +396,7 @@ async function accounts(){
  $('google').onclick=async()=>{const {error}=await api.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)msg.textContent='Google sign-in unavailable.'}
 }
 accounts().catch(()=>{$('notice').textContent='Accounts unavailable. Local editing still works.'})
-function rankClips(levels,seconds,length,words=[]){
+function rankClips(levels,seconds,length,words=[],genre='general',visual=false){
  const limit=Math.max(0,Math.floor(seconds-length)),picks=[],options=[]
  const peak=levels.reduce((a,b)=>Math.max(a,b),0)
  if(peak<.0001&&!words.length)return []
@@ -414,12 +415,22 @@ function rankClips(levels,seconds,length,words=[]){
   const middle=energy.slice(Math.floor(energy.length*.25),Math.ceil(energy.length*.75)).reduce((a,b)=>a+b,0)/(energy.length||1)
   const cutStart=speech.length&&speech[0].timestamp[0]<start-.2
   const cutEnd=speech.length&&speech.at(-1).timestamp[1]>end+.2
-  const score=(cutStart?-.8:0)+(cutEnd?-.65:0)+middle*.25+mean+high*.45+contrast*.65-boundary*.15+Math.min(1,unique/(length*1.6))+(hook ? .45 : 0)+(speech.length&&!cutStart&&speech[0].timestamp[0]-start<1 ? .25 : 0)
-  if(high>.01||text)options.push({start,end,score,text})
+  const base=(cutStart?-.8:0)+(cutEnd?-.65:0)+middle*.25+mean+high*.45+contrast*.65-boundary*.15+Math.min(1,unique/(length*1.6))+(hook ? .45 : 0)+(speech.length&&!cutStart&&speech[0].timestamp[0]-start<1 ? .25 : 0)
+  if(high<=.01&&!text)continue
+  const question=speech.findIndex(w=>w.text.includes('?'))
+  const exchange=question>=0&&question<speech.length-1
+  const reaction=/[!]{1,}|\b(no way|clutch|what just happened|watch this|oh my|herregud|se her|umulig|hva skjedde)\b/i.test(text)
+  const spike=Math.max(0,high-mean)
+  const finish=/[.!?]["”']?$/.test(text)&&!cutEnd
+  const score=base+(genre==='gaming'?1.4*spike+.7*Number(reaction):genre==='podcast'?Number(exchange)+.5*Number(finish)+mean*.4:.35*Number(finish))
+  const reason=genre==='podcast'&&exchange?'Question and follow-up':genre==='gaming'&&reaction?'Reaction in transcript':visual?'Scene change':hook?'Opening or reaction':finish?'Complete phrase':spike>.25?'Audio spike':text?'Speech activity':'Sustained audio'
+  const title=(text.match(/[^.!?]+[!?]/)?.[0]||text.split(/\.\s/)[0]||reason+' · '+clock(start)).trim().replace(/\s+/g,' ')
+  const rating=Math.max(1,Math.min(100,Math.round(100*score/4)))
+  options.push({start,end,score,text,title:title.length>68?title.slice(0,65)+'…':title,reason,rating})
  }
  for(const p of options.sort((a,b)=>b.score-a.score)){
   if(picks.every(q=>q.end<=p.start||q.start>=p.end))picks.push(p)
-  if(picks.length===3)break
+  if(picks.length===5)break
  }
  return picks
 }
@@ -439,20 +450,24 @@ function cancelScan(){
  $('cancelScan').hidden=true;$('scan').disabled=false
 }
 function resetScan(){
- cancelScan();analysis=null;$('captionTools').hidden=true;choices.replaceChildren();scanMsg.textContent='Find up to 3 clips. Silent videos and files over 250 MB or 20 min use scene analysis.'
+ cancelScan();analysis=null;$('captionTools').hidden=true;choices.replaceChildren();scanMsg.textContent='Find up to 5 clips. Silent videos and files over 250 MB or 20 min use scene analysis.'
 }
 function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+$('genre').onchange=()=>{if(analysis&&!analysis.saved&&!busy){v.pause();end=0;showPicks()}}
 function showPicks(selectFirst=true){
  if(!analysis)return
  const {levels,words,warning}=analysis
- const list=analysis.saved?analysis.starts.filter(t=>t<v.duration).map(start=>({start,end:Math.min(v.duration,start+Number(len.value))})):rankClips(levels,v.duration,+len.value,words)
+ const list=analysis.saved?analysis.starts.filter(t=>t<v.duration).map(start=>({start,end:Math.min(v.duration,start+Number(len.value))})):rankClips(levels,v.duration,+len.value,words,$('genre').value,analysis.visual)
  analysis.starts=list.map(p=>p.start)
  $('captionTools').hidden=!words.length
  choices.replaceChildren()
  scanMsg.textContent=warning+(list.length?(analysis.saved?'Saved highlights':analysis.visual?'Scene changes':words.length?'Speech + audio':'Audio peaks')+' · Select a moment to preview it.':'No clear highlights found. Try manual trimming.')
  for(const [i,p] of list.entries()){
   const btn=el('button',(i+1)+'   ·   '+clock(p.start)+' – '+clock(p.end))
-  if(p.text)btn.append(el('small',p.text.slice(0,95)))
+  if(p.title){
+   btn.append(el('small',p.title),el('small',p.rating+'/100 · '+p.reason))
+   btn.title='Relative match to the chosen content style'
+  }
   btn.onclick=()=>{if(busy)return;v.pause();seek.value=p.start;seek.oninput();for(const b of choices.children)b.classList.toggle('chosen',b===btn);preview.click()}
   if(!selectFirst&&p.start===+seek.value)btn.classList.add('chosen');choices.append(btn)
  }
@@ -536,7 +551,7 @@ $('scan').onclick=async()=>{
  if(!words.length)warning='No transcript available. Using sound peaks instead. '
  }
  if(token!==scanId||busy)return
- analysis={levels,words,warning};showPicks(!lang)
+ analysis={levels,words,warning};showPicks(!lang||!end&&!busy&&v.paused&&!!choices.querySelector(".chosen"))
  }catch{if(token===scanId)await scenes(token)}
  finally{if(token===scanId)cancelScan()}
 }
