@@ -39,14 +39,14 @@ main{text-align:center;position:relative;isolation:isolate;padding:clamp(62px,9v
 <button class=primary onclick="pick.click()">＋ New project</button></div>
 <div id=portable><button onclick="$('editFile').click()">↑ Import edit (.json)</button><span>Resume on another device with your original video.</span></div><input id=editFile type=file accept=".json" hidden><input id=source type=file accept="video/*" hidden><div id=filters><button id=projects class=active>Projects</button><button id=clips>Exported clips</button><input id=query type=search aria-label="Search library" placeholder="Search by name"></div>
 <output id=notice></output><div id=empty></div><div id=grid></div>
-<p>Download important clips before clearing browser data. AI highlights are coming soon.</p>
+<p>Download important clips before clearing browser data. Open a video and select Find highlights to try the beta.</p>
 </div>
-<main><canvas id=wave></canvas><div class=tag>✦ &nbsp; AI AUTO-EDITING &nbsp; / &nbsp; COMING SOON</div>
-<h1>Your best moments.<br><span>Automatically edited.</span></h1>
-<p>Cliply AI will automatically find highlights in your long videos, cut them into clips, and edit them for TikTok, Reels and YouTube Shorts.</p>
-<div id=drop><div class=inside><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#bb86ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 35H11a9 9 0 0 1 0-18 13 13 0 0 1 25 0 9 9 0 0 1 1 18h-3M24 40V20m-7 7 7-7 7 7"/></svg><strong>Try manual editing now</strong><button class=primary onclick="pick.click()">Choose video &nbsp; →</button><small>Or drop a video here · MP4 · MOV · WebM</small></div></div>
+<main><canvas id=wave></canvas><div class=tag>✦ &nbsp; HIGHLIGHT FINDER &nbsp; / &nbsp; BETA</div>
+<h1>Your best moments.<br><span>Ready to clip.</span></h1>
+<p>Find highlights from speech and sound, preview the best moments and export vertical clips for TikTok, Reels and YouTube Shorts.</p>
+<div id=drop><div class=inside><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#bb86ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 35H11a9 9 0 0 1 0-18 13 13 0 0 1 25 0 9 9 0 0 1 1 18h-3M24 40V20m-7 7 7-7 7 7"/></svg><strong>Find your highlights</strong><button class=primary onclick="pick.click()">Choose video &nbsp; →</button><small>Or drop a video here · MP4 · MOV · WebM</small></div></div>
 <input type=file id=pick accept="video/*" hidden><footer>✓ &nbsp; Your video stays on your device</footer></main>
-<section id=how><h2>How the AI editor will work</h2><div class=row><article><b>01 &nbsp; Find highlights</b><p>Cliply will scan your video for standout moments, like a punchline or a surprising answer.</p></article><article><b>02 &nbsp; Cut clips</b><p>AI will choose where each clip starts and ends so the setup and payoff stay together.</p></article><article><b>03 &nbsp; Edit for social</b><p>Cliply will trim pauses, reframe the action for vertical screens and add captions.</p></article></div></section>
+<section id=how><h2>How it works</h2><div class=row><article><b>01 &nbsp; Find highlights</b><p>Scan sound peaks or use optional English or Norwegian speech recognition.</p></article><article><b>02 &nbsp; Cut clips</b><p>Choose 15, 30 or 60 seconds and review up to three suggested clips.</p></article><article><b>03 &nbsp; Edit for social</b><p>Adjust the start time and export your favorite moment with a centered 9:16 crop.</p></article></div></section>
 <dialog id=account>
 <button class=outline style="float:right" onclick="this.closest('dialog').close()">Close</button>
 <h2>My account</h2>
@@ -72,23 +72,37 @@ main{text-align:center;position:relative;isolation:isolate;padding:clamp(62px,9v
 #portable button:hover{color:white}
 #cloudSave{color:#c8aaff}
 </style>
-<dialog id=modal><button id=close aria-label=Close onclick="modal.close()">×</button><h2 id=heading>Clip studio</h2><div id=editor><video id=v playsinline controls></video><label>Start <output id=time>0s</output><input type=range id=seek min=0 value=0 step=.1></label><div class=row><select id=len aria-label=Length><option value=15>15 sec</option><option value=30>30 sec</option><option value=60>60 sec</option></select><button class=outline id=preview>Preview</button><button class=primary id=save>Export</button></div><a id=result></a><button id=store disabled>Save project to dashboard</button><div class=row style="font-size:14px;margin-top:14px"><button id=exportEdit>Download edit (.json)</button><button hidden id=cloudSave>Save to account</button></div></div><p id=note></p></dialog>
+<dialog id=modal><button id=close aria-label=Close onclick="modal.close()">×</button><h2 id=heading>Clip studio</h2><div id=editor><video id=v playsinline controls></video><div id=picker>
+<div class=row><select id=mode aria-label="Highlight method"><option value="">Audio peaks</option><option value="english">AI · English</option><option value="norwegian">AI · Norwegian</option></select><button id=scan class=primary>✦ Find highlights</button><button id=cancelScan hidden>Cancel</button></div>
+<div id=scanMsg role=status></div><div id=choices></div>
+</div>
+<style>
+#modal{max-height:94dvh;overflow:auto}
+#modal video{height:clamp(150px,30vh,340px)}
+#picker{background:#100b1d;border:1px solid #593780;padding:13px;border-radius:16px;margin:15px 0}
+#picker .primary{padding:10px 12px;font-size:14px}
+#scanMsg,#choices small{display:block;font-size:13px;line-height:1.45;color:#c7bcd9;margin-top:9px}
+#choices button{display:block;text-align:left;width:100%;padding:9px 12px;background:#241933;border-radius:9px;margin-top:7px;font-size:14px}
+#choices .chosen{box-shadow:inset 0 0 0 1px #aa78ff;color:#e1caff}
+#note{font-size:13px}button:disabled{cursor:wait}
+</style>
+<label>Start <output id=time>0s</output><input type=range id=seek min=0 value=0 step=.1></label><div class=row><select id=len aria-label=Length><option value=15>15 sec</option><option value=30>30 sec</option><option value=60>60 sec</option></select><button class=outline id=preview>Preview</button><button class=primary id=save>Export</button></div><a id=result></a><button id=store disabled>Save project to dashboard</button><div class=row style="font-size:14px;margin-top:14px"><button id=exportEdit>Download edit (.json)</button><button hidden id=cloudSave>Save to account</button></div></div><p id=note></p></dialog>
 <script>
 const $=s=>document.getElementById(s),v=$('v'),seek=$('seek'),out=$('result'),note=$('note'),save=$('save'),preview=$('preview'),modal=$('modal'),drop=$('drop'),len=$('len')
 let busy=false,end=0,rec,src
-function info(){ $('editor').hidden=true;$('heading').textContent='Free beta';note.textContent='Local trimming and export are free. No account required. AI highlights, automatic clipping and captioning are planned for a future release.';modal.showModal()}
+function info(){ $('editor').hidden=true;$('heading').textContent='Free beta';note.textContent='Local trimming and export are free. No account required. Highlight suggestions are in beta. Automatic captions are coming later.';modal.showModal()}
 function clearLink(){if(out.href)URL.revokeObjectURL(out.href);out.removeAttribute('href');out.textContent=''}
-function openFile(f,row){if(!f||busy)return;document.querySelectorAll('#grid video').forEach(x=>x.pause());current=row||{id:crypto.randomUUID(),name:f.name,file:f,kind:'project',start:0,length:'15'};change();$('store').disabled=true;$('editor').hidden=false;$('heading').textContent='Clip studio';note.textContent='Loading…';save.disabled=preview.disabled=true;seek.value=0;$('time').textContent='0s';if(src)URL.revokeObjectURL(src);v.src=src=URL.createObjectURL(f);modal.showModal()}
+function openFile(f,row){if(!f||busy)return;resetScan();document.querySelectorAll('#grid video').forEach(x=>x.pause());current=row||{id:crypto.randomUUID(),name:f.name,file:f,kind:'project',start:0,length:'15'};change();$('store').disabled=true;$('editor').hidden=false;$('heading').textContent='Clip studio';note.textContent='Loading…';save.disabled=preview.disabled=true;seek.value=0;$('time').textContent='0s';if(src)URL.revokeObjectURL(src);v.src=src=URL.createObjectURL(f);modal.showModal()}
 $('pick').onchange=e=>{openFile(e.target.files[0]);e.target.value=''}
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');openFile(e.dataTransfer.files[0])}
 v.onerror=()=>note.textContent='Cannot read this video. Try an H.264 MP4.'
 v.onloadedmetadata=()=>{if(!current)return;seek.max=Math.max(0,v.duration-.2);seek.value=current.start;v.currentTime=current.start;len.value=current.length;$('time').textContent=seek.value+'s';$('store').disabled=false;save.disabled=preview.disabled=false;note.textContent='Center crop • 720 × 1280. Export runs in real time and stops at the end of the video.'}
 seek.oninput=()=>{change();v.pause();end=0;v.currentTime=+seek.value;$('time').textContent=seek.value+'s'}
-modal.oncancel=e=>{if(busy)e.preventDefault()};modal.onclose=()=>{v.pause();end=0;clearLink();if(src)URL.revokeObjectURL(src);src=null;current=artifact=null}
+modal.oncancel=e=>{if(busy)e.preventDefault()};modal.onclose=()=>{resetScan();v.pause();end=0;clearLink();if(src)URL.revokeObjectURL(src);src=null;current=artifact=null}
 function stop(){end=0;v.pause();if(rec?.state==='recording')rec.stop()}
 v.ontimeupdate=()=>{if(end&&v.currentTime>=end)stop()};v.onended=stop
 preview.onclick=()=>{v.currentTime=+seek.value;end=+seek.value + +len.value;v.play()}
-function lock(b){busy=b;v.controls=!b;for(let el of [save,preview,seek,len,$('close')])el.disabled=b}
+function lock(b){if(b)cancelScan();busy=b;v.controls=!b;for(let el of [save,preview,seek,len,$('close'),$('scan'),$('mode'),$('store')])el.disabled=b}
 save.onclick=async()=>{
 change();lock(true);v.pause();end=0;note.textContent='Exporting… Keep this tab visible.'
 let stream,original
@@ -267,4 +281,122 @@ async function accounts(){
  $('google').onclick=async()=>{const {error}=await api.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)msg.textContent='Google sign-in unavailable.'}
 }
 accounts().catch(()=>{$('notice').textContent='Accounts unavailable. Local editing still works.'})
+function rankClips(levels,seconds,length,words=[]){
+ const limit=Math.max(0,Math.floor(seconds-length)),picks=[],options=[]
+ const peak=levels.reduce((a,b)=>Math.max(a,b),0)
+ if(peak<.0001&&!words.length)return []
+ const rms=levels.map(n=>Math.sqrt(n/(peak||1)))
+ for(let start=0;start<=limit;start++){
+  const end=Math.min(seconds,start+length)
+  const energy=rms.slice(start*2,Math.ceil(end*2))
+  const mean=energy.reduce((a,b)=>a+b,0)/(energy.length||1)
+  const high=Math.max(0,...energy)
+  const contrast=energy.reduce((a,b,i)=>a+Math.abs(b-(energy[i-1]||0)),0)/(energy.length||1)
+  const speech=words.filter(x=>x.timestamp[0]>=start&&x.timestamp[0]<end)
+  const text=speech.map(x=>x.text).join(' ').trim()
+  const unique=new Set(text.toLowerCase().match(/[\p{L}\d]+/gu)||[]).size
+  const hook=/[?!]|\b(why|how|secret|never|but|hvorfor|hvordan|aldri|men|hemmeligheten)\b/i.test(text)
+  const boundary=(energy[0]||0)+(energy.at(-1)||0)
+  const middle=energy.slice(Math.floor(energy.length*.25),Math.ceil(energy.length*.75)).reduce((a,b)=>a+b,0)/(energy.length||1)
+  const score=middle*.25+mean+high*.45+contrast*.65-boundary*.15+Math.min(1,unique/(length*1.6))+(hook ? .45 : 0)+(speech.length&&speech[0].timestamp[0]-start<1 ? .25 : 0)
+  if(high>.01||text)options.push({start,end,score,text})
+ }
+ for(const p of options.sort((a,b)=>b.score-a.score)){
+  if(picks.every(q=>q.end<=p.start||q.start>=p.end))picks.push(p)
+  if(picks.length===3)break
+ }
+ return picks
+}
+function envelope(samples,rate){
+ const result=[]
+ for(let i=0;i<samples.length;i+=rate/2){
+  let power=0,stop=Math.min(i+rate/2,samples.length)
+  for(let j=i;j<stop;j++)power+=samples[j]*samples[j]
+  result.push(Math.sqrt(power/(stop-i)))
+ }
+ return result
+}
+let scanId=0,worker,analysis,abortScan
+const scanMsg=$('scanMsg'),choices=$('choices')
+function cancelScan(){
+ scanId++;worker?.terminate();worker=null;abortScan?.();abortScan=null
+ $('cancelScan').hidden=true;$('scan').disabled=false
+}
+function resetScan(){
+ cancelScan();analysis=null;choices.replaceChildren();scanMsg.textContent='Find up to 3 moments using sound peaks. Local files up to 250 MB and 20 minutes.'
+}
+function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function showPicks(){
+ if(!analysis)return
+ const {levels,words,warning}=analysis
+ const list=rankClips(levels,v.duration,+len.value,words)
+ choices.replaceChildren()
+ scanMsg.textContent=warning+(list.length?(words.length?'Speech + audio':'Audio peaks')+' · Select a moment to preview it.':'No clear sound found. Try manual trimming.')
+ for(const [i,p] of list.entries()){
+  const btn=el('button',(i+1)+'   ·   '+clock(p.start)+' – '+clock(p.end))
+  if(p.text)btn.append(el('small',p.text.slice(0,95)))
+  btn.onclick=()=>{if(busy)return;seek.value=p.start;seek.oninput();for(const b of choices.children)b.classList.toggle('chosen',b===btn);preview.click()}
+  choices.append(btn)
+ }
+ if(list.length){seek.value=list[0].start;seek.oninput();choices.firstChild.classList.add('chosen')}
+}
+function recognize(samples,lang){
+ return new Promise((resolve,reject)=>{
+ const script=`
+ self.onmessage=async({data})=>{
+ try{
+ const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js')
+ env.allowLocalModels=false
+ env.backends.onnx.wasm.numThreads=1
+ const transcribe=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny',{device:'wasm',dtype:'q8'})
+ self.postMessage({progress:true})
+ const r=await transcribe(data.samples,{language:data.lang,task:'transcribe',chunk_length_s:30,stride_length_s:5,return_timestamps:true})
+ self.postMessage({words:r.chunks||[]})
+ }catch{self.postMessage({failed:true})}
+ }`
+ const url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}))
+ const w=worker=new Worker(url,{type:'module'})
+ const timer=setTimeout(()=>finish(null),300000)
+ function finish(data){clearTimeout(timer);w.terminate();URL.revokeObjectURL(url);abortScan=null;data?resolve(data):reject(Error())}
+ abortScan=()=>finish(null)
+ w.onerror=()=>finish(null)
+ w.onmessage=({data})=>{if(data.progress){scanMsg.textContent='Transcribing speech locally…';return}
+ finish(data.words?.filter(x=>x.timestamp&&Number.isFinite(x.timestamp[0])&&typeof x.text==='string'))}
+ w.postMessage({samples,lang},[samples.buffer])
+ })
+}
+$('cancelScan').onclick=()=>{cancelScan();scanMsg.textContent='Analysis stopped.'}
+$('mode').onchange=()=>{resetScan();if($('mode').value)scanMsg.textContent='Whisper downloads a speech model on first use. Analysis runs on your device and may take several minutes.'}
+$('scan').onclick=async()=>{
+ if(!current||busy||preview.disabled)return
+ resetScan()
+ if(current.file.size>250*1024*1024||v.duration>1200||!Number.isFinite(v.duration)){scanMsg.textContent='Choose a video under 250 MB and 20 minutes, or trim manually.';return}
+ const token=scanId,lang=$('mode').value
+ $('scan').disabled=true;$('cancelScan').hidden=false
+ v.pause();end=0;scanMsg.textContent='Reading the audio track…'
+ try{
+ const raw=await current.file.arrayBuffer()
+ if(token!==scanId)return
+ const ctx=new OfflineAudioContext(1,1,16000)
+ const audio=await ctx.decodeAudioData(raw)
+ if(token!==scanId)return
+ const samples=audio.getChannelData(0).slice()
+ for(let c=1;c<audio.numberOfChannels;c++){
+ const next=audio.getChannelData(c)
+ for(let j=0;j<samples.length;j++)samples[j]+=next[j]
+ }
+ const levels=envelope(samples,16000)
+ let words=[],warning=''
+ if(lang){
+ scanMsg.textContent='Loading Whisper… First use requires an internet connection.'
+ try{words=await recognize(samples,lang)}catch{}
+ if(!words.length)warning='Speech analysis unavailable. Using sound peaks instead. '
+ }
+ if(token!==scanId||busy)return
+ analysis={levels,words,warning};showPicks()
+ }catch{if(token===scanId)scanMsg.textContent='Could not read the audio. Try an MP4 with AAC sound or trim manually.'}
+ finally{if(token===scanId)cancelScan()}
+}
+len.onchange=()=>{change();if(!busy)showPicks()}
 </script></html>
+
