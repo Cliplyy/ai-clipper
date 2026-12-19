@@ -544,10 +544,15 @@ async function scanLongVideo(token,lang){
    if(lang&&!failed&&part.some(x=>x>.0001)){
     scanMsg.textContent=label+'Loading speech model…'
     try{
-     const chunks=await recognize(samples,lang,label)
+     const first=Math.max(0,part.findIndex(x=>x>.0001)-1)
+     const last=part.findLastIndex(x=>x>.0001)+2
+     const speechStart=start+first/2
+     const speechEnd=Math.min(end,start+last/2)
+     const chunks=await recognize(samples.slice(first*8000,last*8000),lang,label)
      for(const {timestamp:[a,b],text} of chunks){
-      const from=Math.max(0,a)+start,to=Math.min(end,start+(b>a?b:a+4))
-      if(to>from)words.push({timestamp:[from,to],text})
+      const from=Math.max(0,a)+speechStart,to=Math.min(speechEnd,speechStart+(b>a?b:a+4))
+      const cleaned=text.replace(/\[BLANK_AUDIO\]/gi,'').trim()
+      if(cleaned&&to>from)words.push({timestamp:[from,to],text:cleaned})
      }
     }catch{failed=true}
    }
