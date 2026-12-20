@@ -3,6 +3,21 @@
 Newest entry first. Each entry: date, agent, branch, last commit, done, half-done, tests run, next step.
 Keep it short; detail belongs in PR descriptions and `docs/QA_REPORT.md`.
 
+## 2026-12-20 · Claude · feature/studio-redesign (draft PR #3, stacked on #2)
+- **Ownership:** Claude still owns `index.html` (Codex idle). Merge order: #1 → #2 → #3.
+- **Done:** customer-facing studio upgrades from `docs/COMPETITOR_ANALYSIS.md`:
+  - analysis starts by itself after a video loads (never moves the cut, never marks a new project unsaved);
+  - visual layout cards (`#layoutCards`) replace the layout dropdown (`#scene` stays as hidden source of truth);
+  - score badges on suggestions;
+  - caption style presets `#capStyle` (boxed, bold outline, word highlight, clean shadow) drawn by one `drawCaption()`; preview `#sub` mirrors size, position and style;
+  - captions moved above the bottom 26 % covered by TikTok/Reels/Shorts UI; optional safe-zone guide `#safeZones` (preview only);
+  - export quality `#quality` 720p/1080p;
+  - privacy line on the welcome screen.
+- **Hardening:** QA-05 flush now opens its IndexedDB transaction synchronously and commits a single-store write when the source video is already stored (10/10 reload test; was 5/8 flaky). This lives on this branch, not on #2.
+- **Tests run (Chrome 158, 2 cores):** `npm test` 136/136, `@perf` 2/2. New spec: `tests/e2e/specs/12-studio-ux.spec.mjs`.
+- **Not verified:** real Safari/iOS, Firefox, real gameplay, real Whisper.
+- **Next ideas (not started):** batch "export all suggestions", automatic facecam detection, prompt search for moments, publishing (needs backend/OAuth: Codex area).
+
 ## 2026-12-20 · Claude · fix/export-and-data-qa (in progress)
 - **Ownership change (owner decision, 21:40):** Codex is not working right now; Claude owns the whole project including `index.html` until this entry says otherwise. Codex: read the latest commits on Claude's branches before touching `index.html`.
 - **Plan:** (1) this branch fixes QA-01…QA-11 on top of the test suite, (2) competitor study → `docs/COMPETITOR_ANALYSIS.md`, (3) redesigned customer-facing studio on its own branch.

@@ -97,6 +97,7 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 /* Safe-zone guide (not exported): approx. area free of platform UI on 9:16 */
 #stage #safe{position:absolute;inset:0;pointer-events:none;z-index:3}
 #safe div{position:absolute;top:7.8%;bottom:26%;left:5.6%;right:11.1%;border:2px dashed #ffffffb0;border-radius:6px;box-shadow:0 0 0 100vmax #ff3b5c33}
+#privacyLine{color:#bfa6ff;font-size:13px;margin:-4px 0 14px}
 /* Suggestion cards */
 #choices .score{float:right;min-width:34px;margin-left:8px;padding:3px 7px;border-radius:999px;background:#3b2a63;color:#e6d8ff;font-size:12px;text-align:center}
 </style>
@@ -111,7 +112,7 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 <div id=library>
 <div class=bar><h2 id=libTitle>Projects</h2><button class=primary onclick="pick.click()">＋ New project</button></div>
 <div id=importBox>
-<div><strong>Bring in a recording</strong><p>Drop a video here or choose one from this device.</p>
+<div><strong>Bring in a recording</strong><p>Drop a video here or choose one from this device.</p><p id=privacyLine>Runs on your device · No upload · No minutes or credits</p>
 <button class=primary onclick="pick.click()">Choose video</button> <button class=outline onclick="$('demo').click()">Try demo</button>
 <p id=welcomeStatus>MP4 · MOV · WebM</p></div>
 <div id=demoTile><video src="/demo.webm#t=4" muted playsinline preload=metadata></video><button onclick="$('demo').click()">▶ &nbsp; Explore sample project</button></div>
@@ -138,7 +139,7 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 <div id=panes>
 <div id=layouts hidden>
 <b class=paneTitle>Video layout</b>
-<div id=layoutCards role=radiogroup aria-label="Video layout"><button type=button role=radio data-scene=fill aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="56" rx="2" class=game /></svg><span>Fill</span></button><button type=button role=radio data-scene=fit aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="24" width="28" height="16" rx="2" class=game /></svg><span>Full game</span></button><button type=button role=radio data-scene=top aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="17" rx="2" class=cam /><rect x="4" y="23" width="28" height="37" rx="2" class=game /></svg><span>Cam on top</span></button><button type=button role=radio data-scene=bottom aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="37" rx="2" class=game /><rect x="4" y="43" width="28" height="17" rx="2" class=cam /></svg><span>Cam below</span></button><button type=button role=radio data-scene=inset aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="56" rx="2" class=game /><rect x="20" y="7" width="10" height="9" rx="1.5" class=cam /></svg><span>Corner cam</span></button></div>
+<div id=layoutCards role=radiogroup aria-label="Video layout"><button type=button role=radio data-scene=fill aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="56" rx="2" class=game /></svg><span>Fill</span></button><button type=button role=radio data-scene=fit aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="24" width="28" height="16" rx="2" class=game /></svg><span>Fit</span></button><button type=button role=radio data-scene=top aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="17" rx="2" class=cam /><rect x="4" y="23" width="28" height="37" rx="2" class=game /></svg><span>Cam top</span></button><button type=button role=radio data-scene=bottom aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="37" rx="2" class=game /><rect x="4" y="43" width="28" height="17" rx="2" class=cam /></svg><span>Cam bottom</span></button><button type=button role=radio data-scene=inset aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="56" rx="2" class=game /><rect x="20" y="7" width="10" height="9" rx="1.5" class=cam /></svg><span>Corner</span></button></div>
 <select id=scene hidden aria-label="Video layout"><option value=fill>Fill frame</option><option value=fit>Fit full recording</option><option value=top>Facecam above gameplay</option><option value=bottom>Facecam below gameplay</option><option value=inset>Corner facecam</option></select>
 <label><input type=checkbox id=safeZones> Show TikTok / Reels / Shorts safe zones</label>
 <div id=camOptions hidden>
@@ -535,21 +536,27 @@ function openDB(){
  })
 }
 function storage(mode,fn,stores='items'){
- return openDB().then(d=>new Promise((resolve,reject)=>{
+ const run=d=>new Promise((resolve,reject)=>{
  try{const tx=d.transaction(stores,mode),req=fn(Array.isArray(stores)?stores.map(n=>tx.objectStore(n)):tx.objectStore(stores))
  tx.oncomplete=()=>resolve(req?.result);tx.onabort=tx.onerror=()=>reject(tx.error)
- }catch(e){reject(e)}}))
+ if(mode==='readwrite'&&!Array.isArray(stores))tx.commit?.()
+ }catch(e){reject(e)}})
+ // Open the transaction synchronously when possible, so a save started while the tab closes is queued before unload (QA-05).
+ return db?run(db):openDB().then(run)
 }
 // Projects and cuts keep their video in 'sources' under row.source; exported clips keep their own file.
+const storedSources=new Set()
 function saveRow(row){
  if(row.kind!=='project'||!row.file)return storage('readwrite',s=>s.put(row))
  const {file,...rest}=row
  rest.source||=crypto.randomUUID()
+ // Source already stored: a single-store write that can commit immediately (matters when the tab is closing).
+ if(storedSources.has(rest.source))return storage('readwrite',s=>s.put(rest))
  return storage('readwrite',([items,sources])=>{
  const known=sources.getKey(rest.source)
  known.onsuccess=()=>{if(known.result===undefined)sources.put({id:rest.source,file})}
  return items.put(rest)
- },['items','sources'])
+ },['items','sources']).then(r=>{storedSources.add(rest.source);return r})
 }
 function loadRows(){
  return storage('readonly',([items,sources])=>{
@@ -564,7 +571,7 @@ function deleteRow(id){
  all.onsuccess=()=>{
  const row=all.result.find(r=>r.id===id)
  items.delete(id)
- if(row?.source&&!all.result.some(r=>r.id!==id&&r.source===row.source))sources.delete(row.source)
+ if(row?.source&&!all.result.some(r=>r.id!==id&&r.source===row.source)){sources.delete(row.source);storedSources.delete(row.source)}
  }
  },['items','sources'])
 }

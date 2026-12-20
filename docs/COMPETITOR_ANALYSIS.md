@@ -42,6 +42,9 @@ Researched 2026-12-20 by Claude from public product pages, help centres and comp
 | No publishing | Users download and upload manually | Later: needs OAuth + backend (Codex area) |
 | No automatic facecam detection | Users draw the box | Later: face detection where the browser supports it |
 
+## Status
+Built on `feature/studio-redesign`: auto-analysis, layout cards, caption style presets, safe-zone guide, 1080p, score badges, privacy line. Not built yet: publishing, automatic facecam detection.
+
 ## Sources
 - OpusClip product pages: https://www.opus.pro/home , https://opus.pro/ , https://opus.pro/home-page
 - Eklipse premium and comparisons: https://eklipse.gg/?p=1830 , https://eklipse.gg/compare/eklipse-vs-streamladder/ , https://eklipse.gg/compare/eklipse-vs-vpe/

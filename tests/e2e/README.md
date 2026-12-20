@@ -20,7 +20,7 @@ Requires Node 20+ and FFmpeg with libvpx, libopus and libx264 on PATH. The first
 - `server.mjs` serves only the files Vercel ships (`index.html`, `demo.webm`) and rewrites `/studio` like `vercel.json`.
 - `media.mjs` creates synthetic recordings (see header comment for what each contains).
 - `helpers.mjs` holds the fixtures: blocks all external requests, serves mediabunny from `node_modules`, and replaces Whisper with a stub when a test sets `test.use({ whisper: { chunks: [...] } })`.
-- `specs/01…11` map to the areas in `docs/QA_REPORT.md`.
+- `specs/01…11` map to the areas in `docs/QA_REPORT.md`; `specs/12-studio-ux` covers the redesign (auto-analysis, layout cards, caption styles, safe zones, 1080p).
 
 ## Conventions
 - Known bugs are marked `test.fail(true, 'QA-xx …')`. When a fix makes such a test pass, remove the line and update `docs/QA_REPORT.md`.
