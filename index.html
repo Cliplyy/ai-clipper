@@ -76,22 +76,38 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 <div id=editor>
 <div id=stage><video id=v playsinline controls></video><div id=sub style="position:absolute;bottom:19%;left:10%;width:80%;pointer-events:none;text-align:center;font-weight:bold;text-shadow:0 1px 4px black"></div><div id=filename></div><div id=spec></div></div>
 <div id=tools>
-<div class=bar><b>01 &nbsp; Highlights</b><label><input type=checkbox id=autoLen checked> Auto</label><select id=len aria-label=Length><option value=15>15 sec</option><option value=30>30 sec</option><option value=60>60 sec</option></select></div>
+<div id=steps role=group aria-label="Studio tools">
+<button data-panel=picker>Highlights</button><button data-panel=trim>Trim & crop</button><button data-panel=captions>Captions</button>
+</div>
+<div id=panes>
 <div id=picker>
+<div class=bar><b>Clip length</b><label><input type=checkbox id=autoLen checked> Auto</label><select id=len aria-label=Length><option value=15>15 sec</option><option value=30>30 sec</option><option value=60>60 sec</option></select></div>
 <div class=bar><label for=genre>Content</label><select id=genre><option value=general>General</option><option value=gaming>Gaming</option><option value=podcast>Podcast</option></select></div>
 <div id=gameTools hidden><label for=lead>Build-up</label> <select id=lead><option value=3>3 sec</option><option value=6 selected>6 sec</option><option value=9>9 sec</option></select>
 <small>Target time before a peak or reaction. Choose AI for spoken reactions. Signals are estimates, not confirmed game events.</small></div>
 <div class=bar><select id=mode aria-label="Highlight method"><option value="">Audio peaks</option><option value="motion">Scene changes</option><option value="english">AI · English</option><option value="norwegian">AI · Norwegian</option></select><button id=scan class=primary>✦ Find highlights</button><button id=cancelScan hidden>Cancel</button></div>
 <progress id=scanProgress aria-label="Analyzed video" max=1 value=0 hidden style="width:100%;accent-color:#ba9aff"></progress><div id=scanMsg role=status></div><div id=choices></div>
+</div>
+<div id=trim hidden>
+<div class=bar><label for=seconds>Duration in seconds</label><input id=seconds type=number min=1 max=60 step=1 value=15></div>
+<div class=bar><label for=playhead>Video position</label><output id=position></output></div>
+<input type=range min=0 step=.1 value=0 id=playhead>
+<div class=bar><button id=cursor>Set start here</button><button id=markEnd>Set end here</button></div>
+<label for=seek>Adjust clip start</label>
+<input aria-label="Start time" type=range id=seek min=0 value=0 step=.1>
+<div class=bar><button id=minus>−1 sec</button><button id=plus>+1 sec</button></div>
+<div class=bar><label>Crop position</label><input aria-label="Crop position" type=range id=crop value=50 min=0 max=100><button id=center>Center</button></div>
+<small>Pause the video where you want the clip to end. End time rounds to the nearest second. Maximum length is 60 seconds.</small>
+</div>
+<div id=captions hidden>
+<div id=noText><p>Choose the language spoken in your video to generate editable captions. This runs highlight analysis again.</p><button id=chooseAI>Choose language →</button></div>
 <div id=captionTools hidden><div class=bar><label><input type=checkbox id=burn checked> Caption export</label><button id=srt>Download .srt</button></div><small>Auto captions · Check the text and approximate timings before sharing.</small><p><input id=findText type=search placeholder="Search transcript" aria-label="Search transcript"></p><div id=lines style="max-height:165px;overflow:auto"></div></div>
 </div>
-<div class=bar><b>02 &nbsp; Trim & frame</b><output id=time></output></div>
-<input aria-label="Start time" type=range id=seek min=0 value=0 step=.1>
-<div class=bar><button id=minus>−1 sec</button><button id=cursor>Start here</button><button id=plus>+1 sec</button></div>
-<div class=bar><label>Crop position</label><input aria-label="Crop position" type=range id=crop value=50 min=0 max=100><button id=center>Center</button></div>
-<div class=bar><button class=outline id=preview>Preview</button><button class=primary id=save>Export clip</button><button id=abort hidden>Cancel export</button></div>
+<div class=bar><button id=exportEdit>Download edit (.json)</button><button hidden id=cloudSave>Save to account</button></div>
+</div>
+<div class=bar id=projectRow><output id=time></output><button id=store disabled>Save project to dashboard</button></div>
+<div class=bar id=actions><button class=outline id=preview>Preview</button><button class=primary id=save>Export clip</button><button id=abort hidden>Cancel export</button></div>
 <progress id=meter hidden max=1></progress><a id=result></a>
-<div class=bar><button id=store disabled>Save project to dashboard</button><button id=exportEdit>Download edit (.json)</button><button hidden id=cloudSave>Save to account</button></div>
 </div></div><p role=status id=note></p></dialog>
 <style>
 #modal{width:min(940px,96vw);max-height:95dvh;padding:24px;background:linear-gradient(135deg,#1b142a,#0e0c17)}
@@ -114,6 +130,38 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 #note{max-width:none;border-top:1px solid #403452;padding-top:12px}
 #tools :disabled{opacity:.45;cursor:default}#store{margin:0;font-size:13px}
 @media(max-width:700px){#editor{display:block}#stage{position:static}#stage video{height:27vh}#modal{padding:14px}#picker{padding:4px 9px 10px}#tools .primary{padding:10px}#crop{width:33%}}
+#steps{display:flex;gap:4px}
+#steps button{flex:1;padding:8px 2px;font-size:14px;border-radius:8px}
+#steps button[aria-pressed=true]{background:#453066;color:white}
+#modal:has(#editor:not([hidden])){display:flex;flex-direction:column;height:min(94dvh,800px)}
+#editor{min-height:0;flex:1;grid-template-rows:minmax(0,1fr)}
+#tools{display:flex;flex-direction:column;min-height:0}
+#panes{overflow:auto;min-height:0;flex:1;padding:4px 6px;overscroll-behavior:contain}
+#tools input[type=checkbox]{width:auto}
+#seconds{width:78px}
+#picker{margin:4px 0}
+#stage{position:relative;max-height:100%;overflow:hidden}
+#stage video{height:min(51dvh,455px);object-fit:cover}
+#actions,#projectRow{margin:3px 0}
+#actions button{flex:1}
+#actions:has(#abort:not([hidden])) :is(#preview,#save),#result:empty,#captions:has(#captionTools:not([hidden])) #noText{display:none}
+#projectRow{border-top:1px solid #453066;font-size:13px}
+#tools #store{padding:6px;font-size:12px}
+#note{max-height:9dvh;overflow:auto;margin:4px 0;padding:4px 0}
+#tools #result:not(:empty){margin:3px 0;padding:8px}
+#editor #lines{max-height:none!important}
+@media(max-width:700px){
+#editor{display:flex;flex-direction:column;gap:6px}
+#tools{flex:1}
+#heading{font-size:19px;margin-bottom:6px}
+#stage{height:clamp(110px,26dvh,240px);padding:0;flex:none}
+#stage video{height:100%;margin:0}
+#filename,#spec{display:none}
+#steps button{font-size:12px}
+#modal{padding:10px}
+#tools #store{max-width:48%}
+#note{font-size:11px}
+}
 </style>
 <script>
 const $=s=>document.getElementById(s),v=$('v'),seek=$('seek'),out=$('result'),note=$('note'),save=$('save'),preview=$('preview'),modal=$('modal'),drop=$('drop'),len=$('len')
@@ -136,7 +184,36 @@ $('demo').onclick=async()=>{
  }catch{status.textContent='Demo unavailable. Choose your own video or try again.'}
  finally{button.disabled=false}
 }
-function openFile(f,row){if(!f||busy)return;resetScan();document.querySelectorAll('#grid video').forEach(x=>x.pause());current=row||{id:crypto.randomUUID(),name:f.name,file:f,kind:'project',start:0,length:'15'};change();$('store').disabled=true;$('editor').hidden=false;$('heading').textContent='Clip studio';$('filename').textContent=f.name;$('spec').textContent='';crop.value=row?.crop??50;frame();$('scan').disabled=seek.disabled=true;note.textContent='Loading…';save.disabled=preview.disabled=true;seek.value=0;$('time').textContent='0s';if(src)URL.revokeObjectURL(src);v.src=src=URL.createObjectURL(f);modal.showModal()}
+function panel(id){
+ for(const b of document.querySelectorAll('#steps button')){
+  const active=b.dataset.panel===id
+  $(b.dataset.panel).hidden=!active
+  b.setAttribute('aria-pressed',String(active))
+ }
+ $('panes').scrollTop=0
+}
+for(const b of document.querySelectorAll('#steps button'))b.onclick=()=>panel(b.dataset.panel)
+$('chooseAI').onclick=()=>{panel('picker');$('mode').focus();scanMsg.textContent='Select AI · English or AI · Norwegian, then Find highlights.'}
+function syncPlayhead(){
+ if(!Number.isFinite(v.duration))return
+ $('playhead').max=v.duration
+ $('playhead').value=v.currentTime
+ $('position').textContent=clock(v.currentTime)+' / '+clock(v.duration)
+}
+v.addEventListener('loadedmetadata',syncPlayhead)
+v.addEventListener('timeupdate',syncPlayhead)
+$('playhead').oninput=()=>{if(!busy&&v.readyState){v.pause();end=0;v.currentTime=+$('playhead').value;syncPlayhead()}}
+function trimTo(n){
+ if(busy||!current||preview.disabled)return
+ if(!validDuration(n)){$('seconds').value=len.value;note.textContent='Set the end 1–60 seconds after the clip starts.';return}
+ v.pause();end=0;setLength(n);$('autoLen').checked=false;change();times()
+ for(const b of choices.children)b.classList.remove('chosen')
+}
+$('seconds').onchange=()=>trimTo(+$('seconds').value)
+$('markEnd').onclick=()=>trimTo(Math.round(v.currentTime-Number(seek.value)))
+v.addEventListener('play',()=>preview.textContent='Pause')
+v.addEventListener('pause',()=>preview.textContent='Preview')
+function openFile(f,row){if(!f||busy)return;panel('picker');resetScan();document.querySelectorAll('#grid video').forEach(x=>x.pause());current=row||{id:crypto.randomUUID(),name:f.name,file:f,kind:'project',start:0,length:'15'};change();$('store').disabled=true;$('editor').hidden=false;$('heading').textContent='Clip studio';$('filename').textContent=f.name;$('spec').textContent='';crop.value=row?.crop??50;frame();$('scan').disabled=seek.disabled=true;note.textContent='Loading…';save.disabled=preview.disabled=true;seek.value=0;$('time').textContent='0s';if(src)URL.revokeObjectURL(src);v.src=src=URL.createObjectURL(f);modal.showModal()}
 $('pick').onchange=e=>{openFile(e.target.files[0]);e.target.value=''}
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');openFile(e.dataTransfer.files[0])}
 v.onerror=()=>{cancelScan();$('scan').disabled=save.disabled=preview.disabled=true;scanMsg.textContent='Unsupported source';note.textContent='Cannot read this video. Try an H.264 MP4.'}
@@ -147,7 +224,7 @@ function stop(){end=0;v.pause();if(rec?.state==='recording')rec.stop()}
 v.ontimeupdate=()=>{if(end&&v.currentTime>=end)stop()};v.onended=stop
 preview.onclick=()=>{if(!v.paused){stop();return}v.currentTime=+seek.value;end=+seek.value + +len.value;v.play().catch(()=>note.textContent='Playback failed. Try an MP4 with H.264 video.')}
 v.onplay=()=>preview.textContent='Pause';v.onpause=()=>preview.textContent='Preview'
-function lock(b){if(b)cancelScan();busy=b;$('autoLen').disabled=b;for(const box of document.querySelectorAll("#lines textarea"))box.disabled=b;v.controls=!b;for(let el of [save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('genre'),$('lead'),$('mode'),$('store')])el.disabled=b}
+function lock(b){if(b)cancelScan();busy=b;$('autoLen').disabled=b;for(const box of document.querySelectorAll("#lines textarea"))box.disabled=b;v.controls=!b;for(let el of [$('playhead'),$('seconds'),$('markEnd'),save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('genre'),$('lead'),$('mode'),$('store')])el.disabled=b}
 save.onclick=async()=>{
  if(busy||preview.disabled)return
  change();lock(true);v.pause();end=0
@@ -722,6 +799,7 @@ len.onchange=()=>{$('autoLen').checked=false;change();if(!busy){times();change()
 const crop=$('crop'),meter=$('meter')
 function frame(){v.style.objectPosition=crop.value+'% 50%'}
 function times(){
+ $('seconds').value=len.value
  const start=Number(seek.value)
  $('time').textContent=clock(start)+' → '+clock(Math.min(v.duration,start+Number(len.value)))
 }
