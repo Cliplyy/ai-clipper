@@ -19,3 +19,11 @@ Suggested separate tasks are browser regression tests for layout and export, and
 
 ## End of session
 Record the branch, last commit, changed files, tests actually run, remaining risks and next step in the PR or handoff. Leave unfinished work on a pushed branch so the next session can fetch it.
+
+## Switching between Codex and Claude
+The owner alternates between OpenAI Codex and Claude when one plan hits its limit. Neither agent remembers earlier sessions: the repository is the only shared memory.
+- Read this file, then `docs/HANDOFF.md`, then the open draft PRs before changing anything.
+- Update `docs/HANDOFF.md` and push at every meaningful checkpoint, not only at the end. A session can stop without warning when its plan runs out; unpushed work is lost to the other agent.
+- One agent works at a time. Do not edit a branch another agent has open work on without reading its latest commits first.
+- Ownership by default: Codex owns architecture, refactoring and backend; Claude owns `tests/e2e/` and QA (`docs/QA_REPORT.md`). Either may take over the other's area when the owner asks, but must record it in `docs/HANDOFF.md`.
+- Never merge to main without the owner's approval. Never touch production, Supabase or Railway settings from an agent session.
