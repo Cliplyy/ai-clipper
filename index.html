@@ -79,6 +79,8 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 <div class=bar><b>01 &nbsp; Highlights</b><label><input type=checkbox id=autoLen checked> Auto</label><select id=len aria-label=Length><option value=15>15 sec</option><option value=30>30 sec</option><option value=60>60 sec</option></select></div>
 <div id=picker>
 <div class=bar><label for=genre>Content</label><select id=genre><option value=general>General</option><option value=gaming>Gaming</option><option value=podcast>Podcast</option></select></div>
+<div id=gameTools hidden><label for=lead>Build-up</label> <select id=lead><option value=3>3 sec</option><option value=6 selected>6 sec</option><option value=9>9 sec</option></select>
+<small>Target time before a peak or reaction. Choose AI for spoken reactions. Signals are estimates, not confirmed game events.</small></div>
 <div class=bar><select id=mode aria-label="Highlight method"><option value="">Audio peaks</option><option value="motion">Scene changes</option><option value="english">AI · English</option><option value="norwegian">AI · Norwegian</option></select><button id=scan class=primary>✦ Find highlights</button><button id=cancelScan hidden>Cancel</button></div>
 <progress id=scanProgress aria-label="Analyzed video" max=1 value=0 hidden style="width:100%;accent-color:#ba9aff"></progress><div id=scanMsg role=status></div><div id=choices></div>
 <div id=captionTools hidden><div class=bar><label><input type=checkbox id=burn checked> Caption export</label><button id=srt>Download .srt</button></div><small>Auto captions · Check the text and approximate timings before sharing.</small><p><input id=findText type=search placeholder="Search transcript" aria-label="Search transcript"></p><div id=lines style="max-height:165px;overflow:auto"></div></div>
@@ -127,7 +129,7 @@ $('demo').onclick=async()=>{
   if(!response.ok)throw Error()
   const file=new File([await response.blob()],'Cliply demo.webm',{type:'video/webm'})
   if(modal.open||busy)return
-  $('mode').value='';$('genre').value='general'
+  $('mode').value='';$('genre').value='general';$('gameTools').hidden=true
   openFile(file);current.demo=true
   v.addEventListener('loadedmetadata',()=>{if(current?.file===file&&!busy)$('scan').click()},{once:true})
   status.textContent='54 sec · Sample video with synthetic speech'
@@ -145,7 +147,7 @@ function stop(){end=0;v.pause();if(rec?.state==='recording')rec.stop()}
 v.ontimeupdate=()=>{if(end&&v.currentTime>=end)stop()};v.onended=stop
 preview.onclick=()=>{if(!v.paused){stop();return}v.currentTime=+seek.value;end=+seek.value + +len.value;v.play().catch(()=>note.textContent='Playback failed. Try an MP4 with H.264 video.')}
 v.onplay=()=>preview.textContent='Pause';v.onpause=()=>preview.textContent='Preview'
-function lock(b){if(b)cancelScan();busy=b;$('autoLen').disabled=b;for(const box of document.querySelectorAll("#lines textarea"))box.disabled=b;v.controls=!b;for(let el of [save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('genre'),$('mode'),$('store')])el.disabled=b}
+function lock(b){if(b)cancelScan();busy=b;$('autoLen').disabled=b;for(const box of document.querySelectorAll("#lines textarea"))box.disabled=b;v.controls=!b;for(let el of [save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('genre'),$('lead'),$('mode'),$('store')])el.disabled=b}
 save.onclick=async()=>{
  if(busy||preview.disabled)return
  change();lock(true);v.pause();end=0
@@ -412,7 +414,7 @@ async function accounts(){
  $('google').onclick=async()=>{const {error}=await api.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)msg.textContent='Google sign-in unavailable.'}
 }
 accounts().catch(()=>{$('notice').textContent='Accounts unavailable. Local editing still works.'})
-function rankClips(levels,seconds,length,words=[],genre='general',visual=false){
+function rankClips(levels,seconds,length,words=[],genre='general',visual=false,lead=6){
  const limit=Math.max(0,Math.floor(seconds-length)),picks=[],options=[]
  const peak=levels.reduce((a,b)=>Math.max(a,b),0)
  if(peak<.0001&&!words.length)return []
@@ -435,14 +437,19 @@ function rankClips(levels,seconds,length,words=[],genre='general',visual=false){
   if(high<=.01&&!text)continue
   const question=speech.findIndex(w=>w.text.includes('?'))
   const exchange=question>=0&&question<speech.length-1
-  const reaction=/[!]{1,}|\b(no way|clutch|what just happened|watch this|oh my|herregud|se her|umulig|hva skjedde)\b/i.test(text)
+  const cue=genre==='gaming'&&speech.find(w=>w.timestamp[0]>=start&&/\b(no way|clutch|what just happened|oh my|herregud|umulig|hva skjedde|fy faen|sykt|let'?s go|ace|triple kill|one v three|insane)\b/i.test(w.text))
+  const reaction=!!cue
   const spike=Math.max(0,high-mean)
   const finish=/[.!?]["”']?$/.test(text)&&!cutEnd
-  const score=base+(genre==='gaming'?1.4*spike+.7*Number(reaction):genre==='podcast'?Number(exchange)+.5*Number(finish)+mean*.4:.35*Number(finish))
-  const reason=genre==='podcast'&&exchange?'Question and follow-up':genre==='gaming'&&reaction?'Reaction in transcript':visual?'Scene change':hook?'Opening or reaction':finish?'Complete phrase':spike>.25?'Audio spike':text?'Speech activity':'Sustained audio'
+  const event=genre==='gaming'?(cue?cue.timestamp[0]:spike>.1?start+energy.indexOf(high)/2:null):null
+  if(genre==='gaming'&&event===null)continue
+  const offset=event===null?0:Math.abs(start-Math.max(0,Math.min(limit,event-lead)))
+  const timing=event===null?0:1.5/(1+offset*.6)
+  const score=base+timing+(genre==='gaming'?1.4*spike+1.3*Number(reaction):genre==='podcast'?Number(exchange)+.5*Number(finish)+mean*.4:.35*Number(finish))
+  const reason=event!==null?(reaction?'Spoken reaction':visual?'Scene change':'Audio peak')+' at '+clock(event):genre==='podcast'&&exchange?'Question and follow-up':genre==='gaming'&&reaction?'Reaction in transcript':visual?'Scene change':hook?'Opening or reaction':finish?'Complete phrase':spike>.25?'Audio spike':text?'Speech activity':'Sustained audio'
   const title=(text.match(/[^.!?]+[!?]/)?.[0]||text.split(/\.\s/)[0]||reason+' · '+clock(start)).trim().replace(/\s+/g,' ')
   const rating=Math.max(1,Math.min(100,Math.round(100*score/4)))
-  options.push({start,end,score,text,title:title.length>68?title.slice(0,65)+'…':title,reason,rating})
+  options.push({start,end,event,score,text,title:title.length>68?title.slice(0,65)+'…':title,reason,rating})
  }
  for(const p of options.sort((a,b)=>b.score-a.score)){
   if(picks.every(q=>q.end<=p.start||q.start>=p.end))picks.push(p)
@@ -469,13 +476,22 @@ function resetScan(){
  cancelScan();analysis=null;$('findText').value='';$('sub').textContent='';$('captionTools').hidden=true;choices.replaceChildren();scanMsg.textContent='Find up to 5 clips. Long recordings are processed locally in one-minute sections.'
 }
 function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
-$('genre').onchange=()=>{if(analysis&&!analysis.saved&&!busy){v.pause();end=0;showPicks()}}
+$('lead').onchange=$('genre').onchange=()=>{
+ $('gameTools').hidden=$('genre').value!=='gaming'
+ if(analysis&&!analysis.saved&&!busy){v.pause();end=0;showPicks()}}
 function showPicks(selectFirst=true){
  if(!analysis)return
  const {levels,words,warning}=analysis
  const auto=$('autoLen').checked
- const list=analysis.saved?analysis.stored.map(t=>({start:t.start??t,duration:validDuration(t.duration)?t.duration:+len.value})).filter(p=>p.start<v.duration).map(p=>({...p,end:Math.min(v.duration,p.start+p.duration)})):rankClips(levels,v.duration,auto?15:+len.value,words,$('genre').value,analysis.visual)
+ const list=analysis.saved?analysis.stored.map(t=>({start:t.start??t,duration:validDuration(t.duration)?t.duration:+len.value})).filter(p=>p.start<v.duration).map(p=>({...p,end:Math.min(v.duration,p.start+p.duration)})):rankClips(levels,v.duration,auto?15:+len.value,words,$('genre').value,analysis.visual,+$('lead').value)
  if(auto&&!analysis.saved)for(const p of list){
+  if(p.event!=null){
+   const from=Math.max(p.start,Math.floor(p.event)-Number($('lead').value))
+   const tail=words.filter(w=>(w.timestamp[1]??w.timestamp[0])>=p.event&&w.timestamp[0]<p.event+4).at(-1)
+   p.end=Math.min(p.end,Math.ceil(Math.max(p.event+5,tail?.timestamp[1]||0)))
+   p.start=from
+   continue
+  }
   const speech=words.filter(w=>w.timestamp[0]>=p.start&&w.timestamp[0]<p.end)
   if(speech.length){
    p.start=Math.floor(speech[0].timestamp[0])
@@ -495,7 +511,7 @@ function showPicks(selectFirst=true){
  for(const [i,p] of list.entries()){
   const btn=el('button','▶  '+(i+1)+'   ·   '+clock(p.start)+' – '+clock(p.end))
   if(p.title){
-   btn.append(el('small',p.title),el('small',p.rating+'/100 · '+p.reason))
+   btn.append(el('small',p.title),el('small',p.event!=null?p.reason+' · '+Math.floor(p.event-p.start)+'s build-up':p.rating+'/100 · '+p.reason))
    btn.title='Relative match to the chosen content style'
   }
   btn.onclick=()=>{if(busy)return;v.pause();setLength(Math.ceil(p.end-p.start));seek.value=p.start;seek.oninput();for(const b of choices.children)b.classList.toggle('chosen',b===btn);preview.click()}
