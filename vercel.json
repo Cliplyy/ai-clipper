@@ -4,8 +4,7 @@
   "outputDirectory": "dist",
   "git": {
     "deploymentEnabled": {
-      "main": true,
-      "feature/studio-redesign": true
+      "main": true
     }
   },
   "rewrites": [
