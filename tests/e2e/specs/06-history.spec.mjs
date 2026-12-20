@@ -11,7 +11,7 @@ test.describe('undo and redo', () => {
     await page.locator('#plus').click()
     await page.evaluate(() => { crop.value = 10; crop.oninput() })
     await page.locator('#aspect').selectOption('square')
-    await showPanel(page, 'layouts'); await page.locator('#scene').selectOption('top')
+    await showPanel(page, 'layouts'); await page.locator(`#layoutCards [data-scene=top]`).click()
     const final = await state(page)
     const seen = []
     while (await page.locator('#undo').isEnabled()) { await page.locator('#undo').click(); seen.push(await state(page)) }

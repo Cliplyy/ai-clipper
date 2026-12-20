@@ -32,13 +32,13 @@ for (const [name, viewport, mobile] of viewports) {
 
     test('every tool panel opens and its controls are usable', async ({ page }, info) => {
       await openVideo(page, 'gameplay.webm')
-      for (const [panel, control] of [['trim', '#seconds'], ['layouts', '#scene'], ['captions', '#exportEdit']]) {
+      for (const [panel, control] of [['trim', '#seconds'], ['layouts', '#layoutCards'], ['captions', '#exportEdit']]) {
         await showPanel(page, panel)
         await page.locator(control).scrollIntoViewIfNeeded()
         await expect(page.locator(control), `${panel}: ${control}`).toBeVisible()
         expect(await inView(page, control), `${panel}: ${control} in viewport width`).toBe(true)
       }
-      await showPanel(page, 'layouts'); await page.locator('#scene').selectOption('top')
+      await showPanel(page, 'layouts'); await page.locator(`#layoutCards [data-scene=top]`).click()
       await page.screenshot({ path: info.outputPath(`${name}-layouts.png`) })
     })
 

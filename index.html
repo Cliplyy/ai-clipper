@@ -78,6 +78,17 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 #modal input[type=range]{min-height:24px}
 #zoom{min-height:28px}
 @media(pointer:coarse){#undo,#redo{min-width:44px;min-height:44px}#modal .grip{min-width:28px}}
+/* Visual layout picker */
+.paneTitle{display:block;margin:4px 0 10px;font-size:14px}
+#layoutCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:14px}
+#layoutCards button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border:1px solid #3a3150;border-radius:10px;background:#17141f;color:#cfc4e2;font-size:11px;line-height:1.2;min-height:24px}
+#layoutCards button[aria-checked=true]{border-color:#b691ff;background:#2b2140;color:#fff;box-shadow:0 0 0 1px #b691ff}
+#layoutCards svg{width:30px;height:52px}
+#layoutCards .frame{fill:#0b0a10;stroke:#5c5175}
+#layoutCards .game{fill:#4f8a5b}
+#layoutCards .cam{fill:#c77dff}
+/* Suggestion cards */
+#choices .score{float:right;min-width:34px;margin-left:8px;padding:3px 7px;border-radius:999px;background:#3b2a63;color:#e6d8ff;font-size:12px;text-align:center}
 </style>
 <dialog id=exitPrompt><h2>Keep this project?</h2><p>Save the video and your edits in this browser to continue later.</p><div class=bar><button onclick="$('exitPrompt').close()">Keep editing</button><button id=discard>Leave without saving</button><button class=primary id=keep>Save & leave</button></div></dialog>
 <section id=modal hidden aria-label="Cliply Studio">
@@ -116,8 +127,9 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 </div>
 <div id=panes>
 <div id=layouts hidden>
-<label for=scene>Video layout</label>
-<select id=scene><option value=fill>Fill frame</option><option value=fit>Fit full recording</option><option value=top>Facecam above gameplay</option><option value=bottom>Facecam below gameplay</option><option value=inset>Corner facecam</option></select>
+<b class=paneTitle>Video layout</b>
+<div id=layoutCards role=radiogroup aria-label="Video layout"><button type=button role=radio data-scene=fill aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="56" rx="2" class=game /></svg><span>Fill</span></button><button type=button role=radio data-scene=fit aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="24" width="28" height="16" rx="2" class=game /></svg><span>Full game</span></button><button type=button role=radio data-scene=top aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="17" rx="2" class=cam /><rect x="4" y="23" width="28" height="37" rx="2" class=game /></svg><span>Cam on top</span></button><button type=button role=radio data-scene=bottom aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="37" rx="2" class=game /><rect x="4" y="43" width="28" height="17" rx="2" class=cam /></svg><span>Cam below</span></button><button type=button role=radio data-scene=inset aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="56" rx="2" class=game /><rect x="20" y="7" width="10" height="9" rx="1.5" class=cam /></svg><span>Corner cam</span></button></div>
+<select id=scene hidden aria-label="Video layout"><option value=fill>Fill frame</option><option value=fit>Fit full recording</option><option value=top>Facecam above gameplay</option><option value=bottom>Facecam below gameplay</option><option value=inset>Corner facecam</option></select>
 <div id=camOptions hidden>
 <p>Drag over the camera in your original recording. Drag again to replace the selection.</p>
 <canvas id=sourceMap aria-label="Draw a rectangle around your facecam"></canvas>
@@ -403,7 +415,8 @@ function thumbnails(){
  }
  vid.src=src
 }
-v.onloadedmetadata=()=>{if(!current)return;if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration<=0){v.onerror();return} thumbnails();$('scan').disabled=seek.disabled=false;$('spec').textContent=clock(v.duration)+' · '+v.videoWidth+' × '+v.videoHeight;seek.max=Math.max(0,v.duration-.2);seek.value=current.start;v.currentTime=current.start;setLength(+current.length);$('autoLen').checked=!current.highlights?.length;if(current.highlights?.length||current.words?.length){analysis={saved:true,stored:current.highlights||[],words:structuredClone(current.words||[]),warning:''};showPicks(false)}$('time').textContent=seek.value+'s';$('store').disabled=false;save.disabled=preview.disabled=false;times();remember();note.textContent='Export runs in real time. Keep this tab visible.'}
+v.onloadedmetadata=()=>{if(!current)return;if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration<=0){v.onerror();return} thumbnails();$('scan').disabled=seek.disabled=false;$('spec').textContent=clock(v.duration)+' · '+v.videoWidth+' × '+v.videoHeight;seek.max=Math.max(0,v.duration-.2);seek.value=current.start;v.currentTime=current.start;setLength(+current.length);$('autoLen').checked=!current.highlights?.length;if(current.highlights?.length||current.words?.length){analysis={saved:true,stored:current.highlights||[],words:structuredClone(current.words||[]),warning:''};showPicks(false)}$('time').textContent=seek.value+'s';$('store').disabled=false;save.disabled=preview.disabled=false;times();remember();note.textContent='Export runs in real time. Keep this tab visible.'
+ if(!analysis&&!current.demo)setTimeout(()=>{if(current&&!analysis&&!busy&&!$('scan').disabled){keepCut=true;$('scan').click()}},0)}
 seek.oninput=()=>{change();v.pause();end=0;v.currentTime=+seek.value;times();for(const b of choices.children)b.classList.remove('chosen')}
 function leaveStudio(){$('zoom').setAttribute('aria-pressed','false');$('zoom').textContent='＋ Zoom to cut';$('track').style.width='100%';if(dirty&&current?.saved&&!busy)persist();clearTimeout(autoTimer);dirty=false;probeStrip?.removeAttribute('src');$('film').replaceChildren();resetScan();v.pause();end=0;clearLink();if(src)URL.revokeObjectURL(src);src=null;current=artifact=null}
 function stop(){end=0;v.pause();if(rec?.state==='recording')rec.stop()}
@@ -881,7 +894,7 @@ function envelope(samples,rate){
  }
  return result
 }
-let scanId=0,worker,analysis,abortScan
+let scanId=0,worker,analysis,abortScan,keepCut=false,quietScan=-1
 const scanMsg=$('scanMsg'),choices=$('choices')
 function cancelScan(){
  $('scanProgress').hidden=true;scanId++;worker?.terminate();worker=null;abortScan?.();abortScan=null
@@ -896,6 +909,7 @@ $('lead').onchange=$('genre').onchange=()=>{
  if(analysis&&!analysis.saved&&!busy){v.pause();end=0;showPicks()}}
 function showPicks(selectFirst=true){
  if(!analysis)return
+ if(quietScan===scanId)selectFirst=false // automatic analysis never moves the user's cut
  const {levels,words,warning}=analysis
  const auto=$('autoLen').checked
  const list=analysis.saved?analysis.stored.map(t=>({start:t.start??t,duration:validDuration(t.duration)?t.duration:+len.value})).filter(p=>p.start<v.duration).map(p=>({...p,end:Math.min(v.duration,p.start+p.duration)})):rankClips(levels,v.duration,auto?15:+len.value,words,$('genre').value,analysis.visual,+$('lead').value)
@@ -926,13 +940,14 @@ function showPicks(selectFirst=true){
  for(const [i,p] of list.entries()){
   const btn=el('button','▷  '+(i+1)+'   ·   '+clock(p.start)+' – '+clock(p.end))
   if(p.title){
+   const badge=el('b',p.event!=null?'⚡':String(p.rating));badge.className='score';badge.title=p.event!=null?'Anchored on a peak':'Relative match score';btn.prepend(badge)
    btn.append(el('small',p.title),el('small',p.event!=null?p.reason+' · '+Math.floor(p.event-p.start)+'s build-up':p.rating+'/100 · '+p.reason))
    btn.title='Relative match to the chosen content style'
   }
   btn.onclick=()=>{if(busy)return;v.pause();setLength(Math.ceil(p.end-p.start));seek.value=p.start;seek.oninput();for(const b of choices.children)b.classList.toggle('chosen',b===btn);preview.click()}
   if(!selectFirst&&p.start===+seek.value)btn.classList.add('chosen');choices.append(btn)
  }
- covers();if(!analysis.saved)queueSave()
+ covers();if(!analysis.saved&&(quietScan!==scanId||current.saved))queueSave() // an automatic scan alone does not make a new project 'unsaved'
  if(selectFirst&&list.length){setLength(Math.ceil(list[0].end-list[0].start));seek.value=list[0].start;seek.oninput();choices.firstChild.classList.add('chosen')}
 }
 // Wraps a caption into at most two lines, shrinking the font before squeezing glyphs (QA-07).
@@ -1072,9 +1087,10 @@ $('cancelScan').onclick=()=>{cancelScan();scanMsg.textContent='Analysis stopped.
 $('mode').onchange=()=>{resetScan();if($('mode').value==='motion'){scanMsg.textContent='Compare video frames without using audio.';return}if($('mode').value)scanMsg.textContent='Whisper downloads a speech model on first use. Analysis runs on your device and may take several minutes.'}
 $('scan').onclick=async()=>{
  if(!current||busy||preview.disabled)return
- change();resetScan()
+ if(!keepCut)change();resetScan()
  
  const token=scanId,lang=$('mode').value
+ quietScan=keepCut?token:-1;keepCut=false
  $('scan').disabled=true;$('cancelScan').hidden=false
  v.pause();end=0;scanMsg.textContent='Reading the audio track…'
  try{
@@ -1301,6 +1317,7 @@ function bottomSpace(){
 }
 function updateLayout(){
  const mode=$('scene').value
+ for(const b of $('layoutCards').children)b.setAttribute('aria-checked',String(b.dataset.scene===mode))
  $('camOptions').hidden=['fill','fit'].includes(mode)
  $('camCorner').hidden=$('camCorner').previousElementSibling.hidden=mode!=='inset'
  $('sizeLabel').textContent=$('camSize').value+'%'
@@ -1345,6 +1362,7 @@ function paintLayout(){
  ctx.strokeStyle='#c0ff80';ctx.lineWidth=4;ctx.strokeRect(x*W,y*H,w*W,h*H)
 }
 function refreshed(){updateLayout();change()}
+for(const b of $('layoutCards').children)b.onclick=()=>{if(busy)return;$('scene').value=b.dataset.scene;refreshed()}
 for(const id of ['scene','camCorner','fullGame'])$(id).onchange=refreshed
 $('camSize').oninput=updateLayout;$('camSize').onchange=refreshed
 for(const [id,x,y] of [['camLeft',0,0],['camRight',.75,0],['camLow',0,.75]])$(id).onclick=()=>{camera=[x,y,.25,.25];refreshed()}

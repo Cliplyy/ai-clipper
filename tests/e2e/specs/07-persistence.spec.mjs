@@ -5,7 +5,7 @@ async function edit(page) {
   await setStart(page, 7); await setDuration(page, 12)
   await page.evaluate(() => { crop.value = 25; crop.oninput() })
   await page.locator('#aspect').selectOption('square')
-  await showPanel(page, 'layouts'); await page.locator('#scene').selectOption('inset'); await page.locator('#camCorner').selectOption('bl')
+  await showPanel(page, 'layouts'); await page.locator(`#layoutCards [data-scene=inset]`).click(); await page.locator('#camCorner').selectOption('bl')
 }
 
 test.describe('autosave', () => {

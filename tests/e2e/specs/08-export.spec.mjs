@@ -27,7 +27,7 @@ test.describe('export', () => {
     // QA-03 regression guard. Hardware dependent, so excluded from `npm test`; run with `npm run test:perf`.
     test(`@perf facecam layout "${scene}" keeps the video track as long as the audio`, async ({ page }, info) => {
       await openVideo(page, 'gameplay.webm')
-      await showPanel(page, 'layouts'); await page.locator('#scene').selectOption(scene)
+      await showPanel(page, 'layouts'); await page.locator(`#layoutCards [data-scene=${scene}]`).click()
       await setStart(page, 1); await setDuration(page, 3)
       const p = probe((await exportClip(page, info, scene)).file)
       info.annotations.push({ type: 'measurement', description: `${scene}: video ${p.decoded.toFixed(2)}s of ${p.headerDuration.toFixed(2)}s, ${p.fps.toFixed(1)} fps` })

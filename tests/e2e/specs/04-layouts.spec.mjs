@@ -17,7 +17,7 @@ const cases = [
 
 async function applyLayout(page, scene, { crop, corner, fullGame } = {}) {
   await showPanel(page, 'layouts')
-  await page.locator('#scene').selectOption(scene)
+  await page.locator(`#layoutCards [data-scene=${scene}]`).click()
   if (corner) await page.locator('#camCorner').selectOption(corner)
   if (fullGame) await page.locator('#fullGame').check()
   if (crop != null) await page.evaluate(c => { crop.value = c; crop.oninput() }, crop)
