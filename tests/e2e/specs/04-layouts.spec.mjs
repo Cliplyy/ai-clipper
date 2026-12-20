@@ -85,13 +85,13 @@ test.describe('facecam layouts', () => {
   })
 
   test('a corrupted preset does not break the editor', async ({ page }) => {
-    test.fail(true, 'QA-09: preset values are not validated; unknown format leaves the selector blank. See docs/QA_REPORT.md')
     await page.goto('/studio')
     await page.evaluate(() => localStorage.setItem('cliply-layout', JSON.stringify(['["inset",[0,0,0.25,0.25],30,"tr",false]', 'cinema', 'abc'])))
     await openVideo(page, 'gameplay.webm')
     await showPanel(page, 'layouts')
     await page.locator('#loadLayout').click()
     // Expected: unknown format is rejected and the editor keeps a valid output format.
+    await expect(page.locator('#presetNote')).toHaveText('Saved preset is invalid. Save a new one.')
     const s = await state(page)
     expect(['vertical', 'square', 'wide']).toContain(s.aspect)
     expect(Number.isFinite(s.crop)).toBe(true)

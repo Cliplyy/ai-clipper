@@ -48,9 +48,20 @@ test.describe('error handling', () => {
     await openVideo(page, 'gameplay.webm')
   })
 
-  test('browsers without the export APIs get a clear message (Safari/Firefox path)', async ({ page }) => {
-    // Safari has no HTMLMediaElement.captureStream; Firefox only has mozCaptureStream.
+  test('export works without HTMLMediaElement.captureStream (Safari/Firefox path, QA-01)', async ({ page }, info) => {
+    // Safari has no HTMLMediaElement.captureStream; Firefox only has mozCaptureStream. Audio must come via Web Audio.
     await page.addInitScript(() => { delete HTMLMediaElement.prototype.captureStream })
+    await openVideo(page, 'gameplay.webm')
+    await setDuration(page, 2)
+    const p = probe((await exportClip(page, info, 'no-capture-stream')).file)
+    expect(p).toMatchObject({ width: 720, height: 1280 })
+    expect(p.audio, 'audio routed through Web Audio').toBeTruthy()
+    // Preview audio keeps playing through the Web Audio graph afterwards.
+    expect(await page.evaluate(() => audioGraph?.ctx.state)).toBe('running')
+  })
+
+  test('browsers without MediaRecorder get a clear message', async ({ page }) => {
+    await page.addInitScript(() => { delete window.MediaRecorder })
     await openVideo(page, 'gameplay.webm')
     await setDuration(page, 2)
     await page.locator('#save').click()
@@ -100,7 +111,6 @@ test.describe('error handling', () => {
   })
 
   test('a broken Whisper result does not leave analysis hanging', async ({ page }) => {
-    test.fail(true, 'QA-10: a malformed worker reply throws in onmessage; UI waits for the 120 s timeout. See docs/QA_REPORT.md')
     await page.context().route(/transformers\.min\.js/, r => r.fulfill({ contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: 'export const env={backends:{onnx:{wasm:{}}}};export async function pipeline(){return async()=>({chunks:{}})}' }))
     await openVideo(page, 'gameplay.webm')
     await page.locator('#mode').selectOption('english')

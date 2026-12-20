@@ -115,14 +115,21 @@ export function colour([r, g, b]) {
   return `rgb(${r},${g},${b})`
 }
 
-/** All IndexedDB rows without their blobs. */
+/** All IndexedDB rows without their blobs. Projects reference their video in the 'sources' store (db v2). */
 export async function storedRows(page) {
   return page.evaluate(() => new Promise((resolve, reject) => {
-    const req = indexedDB.open('cliply-studio', 1)
+    const req = indexedDB.open('cliply-studio')
     req.onerror = () => reject(req.error)
     req.onsuccess = () => {
-      const all = req.result.transaction('items').objectStore('items').getAll()
-      all.onsuccess = () => resolve(all.result.map(({ file, ...r }) => ({ ...r, fileSize: file?.size, fileType: file?.type })))
+      const d = req.result, names = [...d.objectStoreNames]
+      if (!names.length) { d.close(); return resolve([]) }
+      const tx = d.transaction(names), out = {}
+      for (const n of names) { const all = tx.objectStore(n).getAll(); all.onsuccess = () => out[n] = all.result }
+      tx.oncomplete = () => {
+        const files = new Map((out.sources || []).map(x => [x.id, x.file]))
+        d.close()
+        resolve((out.items || []).map(({ file, ...r }) => { const f = file || files.get(r.source); return { ...r, fileSize: f?.size, fileType: f?.type } }))
+      }
     }
   }))
 }

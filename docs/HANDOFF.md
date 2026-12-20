@@ -3,6 +3,14 @@
 Newest entry first. Each entry: date, agent, branch, last commit, done, half-done, tests run, next step.
 Keep it short; detail belongs in PR descriptions and `docs/QA_REPORT.md`.
 
+## 2026-12-20 · Claude · fix/export-and-data-qa (in progress)
+- **Ownership change (owner decision, 21:40):** Codex is not working right now; Claude owns the whole project including `index.html` until this entry says otherwise. Codex: read the latest commits on Claude's branches before touching `index.html`.
+- **Plan:** (1) this branch fixes QA-01…QA-11 on top of the test suite, (2) competitor study → `docs/COMPETITOR_ANALYSIS.md`, (3) redesigned customer-facing studio on its own branch.
+- **Status:** QA-01…QA-11 fixed in `index.html` on this branch (PR #2, stacked on PR #1). `npm test` equivalents run on Chrome 158: desktop 94/94, responsive 26/26, @slow 6/6, @perf 6/6.
+- **Data migration:** IndexedDB `cliply-studio` goes from v1 to v2 (new `sources` store). Existing v1 rows keep working; new saves move the video into `sources`.
+- **Risk to check on real devices:** Safari/iOS export path (Web Audio + MP4) has only been simulated in Chrome.
+- **Next:** competitor study → `docs/COMPETITOR_ANALYSIS.md`, then redesign on `feature/studio-redesign`.
+
 ## 2026-12-20 · Claude · feature/studio-regression-tests (draft PR #1)
 - **Task:** Playwright regression tests for the studio (owner's task 1). No changes to `index.html`, production, Supabase or Railway.
 - **Done:** suite in `tests/e2e/` covering all 12 requested areas (specs 01–11 + cross-browser). Findings QA-01…QA-11 in `docs/QA_REPORT.md`, each with a `test.fail` test. Added `AGENTS.md` (with switching protocol), `CLAUDE.md`, this file.
