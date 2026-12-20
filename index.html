@@ -74,14 +74,14 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 </style>
 <dialog id=modal><button id=close aria-label=Close onclick="modal.close()">×</button><h2 id=heading>Advanced studio</h2>
 <div id=editor>
-<div id=stage><video id=v playsinline controls></video><div id=filename></div><div id=spec></div></div>
+<div id=stage><video id=v playsinline controls></video><div id=sub style="position:absolute;bottom:19%;left:10%;width:80%;pointer-events:none;text-align:center;font-weight:bold;text-shadow:0 1px 4px black"></div><div id=filename></div><div id=spec></div></div>
 <div id=tools>
-<div class=bar><b>01 &nbsp; Highlights</b><select id=len aria-label=Length><option value=15>15 sec</option><option value=30>30 sec</option><option value=60>60 sec</option></select></div>
+<div class=bar><b>01 &nbsp; Highlights</b><label><input type=checkbox id=autoLen checked> Auto</label><select id=len aria-label=Length><option value=15>15 sec</option><option value=30>30 sec</option><option value=60>60 sec</option></select></div>
 <div id=picker>
 <div class=bar><label for=genre>Content</label><select id=genre><option value=general>General</option><option value=gaming>Gaming</option><option value=podcast>Podcast</option></select></div>
 <div class=bar><select id=mode aria-label="Highlight method"><option value="">Audio peaks</option><option value="motion">Scene changes</option><option value="english">AI · English</option><option value="norwegian">AI · Norwegian</option></select><button id=scan class=primary>✦ Find highlights</button><button id=cancelScan hidden>Cancel</button></div>
 <progress id=scanProgress aria-label="Analyzed video" max=1 value=0 hidden style="width:100%;accent-color:#ba9aff"></progress><div id=scanMsg role=status></div><div id=choices></div>
-<div id=captionTools hidden><div class=bar><label><input type=checkbox id=burn checked> Caption export</label><button id=srt>Download .srt</button></div><small>Auto captions · Check the text and approximate timings before sharing.</small></div>
+<div id=captionTools hidden><div class=bar><label><input type=checkbox id=burn checked> Caption export</label><button id=srt>Download .srt</button></div><small>Auto captions · Check the text and approximate timings before sharing.</small><p><input id=findText type=search placeholder="Search transcript" aria-label="Search transcript"></p><div id=lines style="max-height:165px;overflow:auto"></div></div>
 </div>
 <div class=bar><b>02 &nbsp; Trim & frame</b><output id=time></output></div>
 <input aria-label="Start time" type=range id=seek min=0 value=0 step=.1>
@@ -128,7 +128,7 @@ $('demo').onclick=async()=>{
   const file=new File([await response.blob()],'Cliply demo.webm',{type:'video/webm'})
   if(modal.open||busy)return
   $('mode').value='';$('genre').value='general'
-  openFile(file)
+  openFile(file);current.demo=true
   v.addEventListener('loadedmetadata',()=>{if(current?.file===file&&!busy)$('scan').click()},{once:true})
   status.textContent='54 sec · Sample video with synthetic speech'
  }catch{status.textContent='Demo unavailable. Choose your own video or try again.'}
@@ -138,14 +138,14 @@ function openFile(f,row){if(!f||busy)return;resetScan();document.querySelectorAl
 $('pick').onchange=e=>{openFile(e.target.files[0]);e.target.value=''}
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');openFile(e.dataTransfer.files[0])}
 v.onerror=()=>{cancelScan();$('scan').disabled=save.disabled=preview.disabled=true;scanMsg.textContent='Unsupported source';note.textContent='Cannot read this video. Try an H.264 MP4.'}
-v.onloadedmetadata=()=>{if(!current)return;if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration<=0){v.onerror();return} $('scan').disabled=seek.disabled=false;$('spec').textContent=clock(v.duration)+' · '+v.videoWidth+' × '+v.videoHeight;seek.max=Math.max(0,v.duration-.2);seek.value=current.start;v.currentTime=current.start;len.value=current.length;if(current.highlights?.length){analysis={saved:true,starts:current.highlights,words:[],warning:''};showPicks(false)}$('time').textContent=seek.value+'s';$('store').disabled=false;save.disabled=preview.disabled=false;times();note.textContent='9:16 · 720 × 1280 · Export runs in real time. Keep this tab visible.'}
+v.onloadedmetadata=()=>{if(!current)return;if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration<=0){v.onerror();return} $('scan').disabled=seek.disabled=false;$('spec').textContent=clock(v.duration)+' · '+v.videoWidth+' × '+v.videoHeight;seek.max=Math.max(0,v.duration-.2);seek.value=current.start;v.currentTime=current.start;setLength(+current.length);$('autoLen').checked=!current.highlights?.length;if(current.highlights?.length||current.words?.length){analysis={saved:true,stored:current.highlights||[],words:structuredClone(current.words||[]),warning:''};showPicks(false)}$('time').textContent=seek.value+'s';$('store').disabled=false;save.disabled=preview.disabled=false;times();note.textContent='9:16 · 720 × 1280 · Export runs in real time. Keep this tab visible.'}
 seek.oninput=()=>{change();v.pause();end=0;v.currentTime=+seek.value;times();for(const b of choices.children)b.classList.remove('chosen')}
 modal.oncancel=e=>{if(busy)e.preventDefault()};modal.onclose=()=>{resetScan();v.pause();end=0;clearLink();if(src)URL.revokeObjectURL(src);src=null;current=artifact=null}
 function stop(){end=0;v.pause();if(rec?.state==='recording')rec.stop()}
 v.ontimeupdate=()=>{if(end&&v.currentTime>=end)stop()};v.onended=stop
 preview.onclick=()=>{if(!v.paused){stop();return}v.currentTime=+seek.value;end=+seek.value + +len.value;v.play().catch(()=>note.textContent='Playback failed. Try an MP4 with H.264 video.')}
 v.onplay=()=>preview.textContent='Pause';v.onpause=()=>preview.textContent='Preview'
-function lock(b){if(b)cancelScan();busy=b;v.controls=!b;for(let el of [save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('genre'),$('mode'),$('store')])el.disabled=b}
+function lock(b){if(b)cancelScan();busy=b;$('autoLen').disabled=b;for(const box of document.querySelectorAll("#lines textarea"))box.disabled=b;v.controls=!b;for(let el of [save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('genre'),$('mode'),$('store')])el.disabled=b}
 save.onclick=async()=>{
  if(busy||preview.disabled)return
  change();lock(true);v.pause();end=0
@@ -232,7 +232,7 @@ function storage(mode,fn){
 async function persist(){
  const row=artifact||current
  if(!row||busy)return
- if(!artifact){row.crop=+crop.value;row.start=Number(seek.value);row.length=len.value}
+ if(!artifact){row.crop=+crop.value;row.start=Number(seek.value);row.length=len.value;row.words=structuredClone(analysis?.words||[]);row.highlights=picksForSave()}
  row.updated=Date.now()
  $('store').disabled=true
  try{await storage('readwrite',s=>s.put(row));if(row===(artifact||current)){note.textContent='Saved in this browser. Open Dashboard to find it.';$('store').textContent='Saved ✓'};if(!$('board').hidden)render()}
@@ -294,10 +294,10 @@ banner.ondrop=e=>{e.preventDefault();banner.classList.remove('over');openFile(e.
 const account=$('account'),msg=$('message')
 let api,userId,pendingEdit
 function settings(){
- return {id:current.id,title:current.name.slice(0,120),seconds:+seek.value,duration:+len.value,bytes:current.file.size,crop:+crop.value,highlights:analysis?.starts||[]}
+ return {id:current.id,title:current.name.slice(0,120),seconds:+seek.value,duration:+len.value,bytes:current.file.size,crop:+crop.value,highlights:picksForSave()}
 }
 function resumeEdit(item,owner=null){
- if(!item||typeof item.title!=='string'||!Number.isFinite(item.seconds)||item.seconds<0||![15,30,45,60].includes(item.duration)||!Number.isSafeInteger(item.bytes)||item.bytes<=0) return alert('Invalid Cliply edit.')
+ if(!item||typeof item.title!=='string'||!Number.isFinite(item.seconds)||item.seconds<0||!validDuration(item.duration)||!Number.isSafeInteger(item.bytes)||item.bytes<=0) return alert('Invalid Cliply edit.')
  pendingEdit={...item,cloudId:owner===userId&&owner?item.id:null}
  account.close()
  $('notice').textContent='Choose the original video for '+item.title
@@ -308,7 +308,7 @@ $('source').onchange=e=>{
  if(!file||!r)return
  if(file.size!==r.bytes){alert('The size does not match. Please load the edit again with the original video.');return}
  $('notice').textContent=''
- openFile(file,{cloudId:r.cloudId,highlights:Array.isArray(r.highlights)?r.highlights.filter(t=>Number.isFinite(t)&&t>=0).slice(0,5):[],name:r.title,crop:Number.isFinite(r.crop)?r.crop:50,start:r.seconds,length:String(r.duration),file,kind:'project',id:crypto.randomUUID()})
+ openFile(file,{cloudId:r.cloudId,highlights:Array.isArray(r.highlights)?r.highlights .filter(t=>Number.isFinite(t?.start??t)&&(t?.start??t)>=0).slice(0,5):[],name:r.title,crop:Number.isFinite(r.crop)?r.crop:50,start:r.seconds,length:String(r.duration),file,kind:'project',id:crypto.randomUUID()})
 }
 $('editFile').onchange=async e=>{
  const f=e.target.files[0];e.target.value=''
@@ -466,15 +466,29 @@ function cancelScan(){
  $('cancelScan').hidden=true;$('scan').disabled=false
 }
 function resetScan(){
- cancelScan();analysis=null;$('captionTools').hidden=true;choices.replaceChildren();scanMsg.textContent='Find up to 5 clips. Long recordings are processed locally in one-minute sections.'
+ cancelScan();analysis=null;$('findText').value='';$('sub').textContent='';$('captionTools').hidden=true;choices.replaceChildren();scanMsg.textContent='Find up to 5 clips. Long recordings are processed locally in one-minute sections.'
 }
 function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 $('genre').onchange=()=>{if(analysis&&!analysis.saved&&!busy){v.pause();end=0;showPicks()}}
 function showPicks(selectFirst=true){
  if(!analysis)return
  const {levels,words,warning}=analysis
- const list=analysis.saved?analysis.starts.filter(t=>t<v.duration).map(start=>({start,end:Math.min(v.duration,start+Number(len.value))})):rankClips(levels,v.duration,+len.value,words,$('genre').value,analysis.visual)
- analysis.starts=list.map(p=>p.start)
+ const auto=$('autoLen').checked
+ const list=analysis.saved?analysis.stored.map(t=>({start:t.start??t,duration:validDuration(t.duration)?t.duration:+len.value})).filter(p=>p.start<v.duration).map(p=>({...p,end:Math.min(v.duration,p.start+p.duration)})):rankClips(levels,v.duration,auto?15:+len.value,words,$('genre').value,analysis.visual)
+ if(auto&&!analysis.saved)for(const p of list){
+  const speech=words.filter(w=>w.timestamp[0]>=p.start&&w.timestamp[0]<p.end)
+  if(speech.length){
+   p.start=Math.floor(speech[0].timestamp[0])
+   const last=speech.at(-1).timestamp
+   p.end=Math.min(v.duration,p.start+60,Math.ceil((last[1]??last[0]+2)+.2))
+  }else{
+   const peak=Math.max(...levels.slice(p.start*2,Math.ceil(p.end*2)))
+   while(p.end-p.start>6&&levels[Math.ceil(p.end*2)-1]<peak*.1)p.end--
+   while(p.end-p.start>6&&levels[p.start*2]<peak*.1)p.start++
+  }
+ }
+ analysis.list=list
+ renderLines()
  $('captionTools').hidden=!words.length
  choices.replaceChildren()
  scanMsg.textContent=warning+(list.length?(analysis.saved?'Saved highlights':analysis.visual?'Scene changes':words.length?'Speech + audio':'Audio peaks')+' · '+list.length+' found. Click a suggestion to play.':'No clear highlights found. Try manual trimming.')
@@ -484,10 +498,10 @@ function showPicks(selectFirst=true){
    btn.append(el('small',p.title),el('small',p.rating+'/100 · '+p.reason))
    btn.title='Relative match to the chosen content style'
   }
-  btn.onclick=()=>{if(busy)return;v.pause();seek.value=p.start;seek.oninput();for(const b of choices.children)b.classList.toggle('chosen',b===btn);preview.click()}
+  btn.onclick=()=>{if(busy)return;v.pause();setLength(Math.ceil(p.end-p.start));seek.value=p.start;seek.oninput();for(const b of choices.children)b.classList.toggle('chosen',b===btn);preview.click()}
   if(!selectFirst&&p.start===+seek.value)btn.classList.add('chosen');choices.append(btn)
  }
- if(selectFirst&&list.length){seek.value=list[0].start;seek.oninput();choices.firstChild.classList.add('chosen')}
+ if(selectFirst&&list.length){setLength(Math.ceil(list[0].end-list[0].start));seek.value=list[0].start;seek.oninput();choices.firstChild.classList.add('chosen')}
 }
 function captionCues(words,start,end){
  const cues=[]
@@ -641,6 +655,10 @@ $('scan').onclick=async()=>{
  const levels=envelope(samples,16000)
  if(!levels.some(x=>x>.0001)){await scenes(token);return}
  let words=[],warning=''
+ if(current.demo&&!lang){
+  warning='Sample labels · '
+  words=[[3.73,10.09],[21.75,26.68],[39.73,46.66]].map((timestamp,i)=>({timestamp,text:'[Demo voice '+(i+1)+']'}))
+ }
  if(lang){
  analysis={levels,words,warning:''};showPicks();
  scanMsg.textContent='Audio suggestions ready. Loading Whisper… First use requires internet.'
@@ -652,7 +670,39 @@ $('scan').onclick=async()=>{
  }catch{if(token===scanId)await scenes(token)}
  finally{if(token===scanId)cancelScan()}
 }
-len.onchange=()=>{change();if(!busy){times();change();if(analysis)showPicks()}}
+function validDuration(n){return Number.isInteger(n)&&n>=1&&n<=60}
+function setLength(n){
+ len.querySelector('[data-custom]')?.remove()
+ if(!validDuration(n))n=15
+ if(![15,30,60].includes(n)){const option=new Option(n+' sec',n);option.dataset.custom='1';len.add(option)}
+ len.value=n
+}
+function picksForSave(){return (analysis?.list||[]).map(p=>({start:p.start,duration:Math.max(1,Math.ceil(p.end-p.start))}))}
+function subtitles(){
+ const t=v.currentTime
+ const w=analysis?.words.find(w=>w.timestamp[0]<=t&&t<(w.timestamp[1]??w.timestamp[0]+4))
+ $('sub').textContent=w&&$('burn').checked?captionCues([w],0,v.duration).find(c=>c.from<=t&&t<c.to)?.text||'':''
+}
+v.addEventListener('timeupdate',subtitles)
+$('burn').addEventListener('change',subtitles)
+function renderLines(){
+ const wrap=$('lines'),query=$('findText').value.trim().toLowerCase()
+ wrap.replaceChildren()
+ for(const w of analysis.words){
+  if(!w.text.toLowerCase().includes(query))continue
+  const row=el('div',''),jump=el('button',clock(w.timestamp[0])),box=document.createElement('textarea')
+  row.className='bar';box.style.cssText='flex:1;min-width:100px;background:#191820;color:white;padding:6px;border:1px solid #454351;border-radius:6px'
+  box.value=w.text;box.disabled=busy;box.setAttribute('aria-label','Caption '+jump.textContent)
+  jump.onclick=()=>{if(!busy){v.pause();end=0;moveTo(w.timestamp[0])}}
+  box.oninput=()=>{w.text=box.value;change();subtitles()}
+  row.append(jump,box);wrap.append(row)
+ }
+ if(!wrap.children.length)wrap.textContent='No matches'
+ subtitles()
+}
+$('findText').oninput=renderLines
+$('autoLen').onchange=()=>{setLength(15);change();if(analysis&&!analysis.saved)showPicks();times()}
+len.onchange=()=>{$('autoLen').checked=false;change();if(!busy){times();change();if(analysis)showPicks()}}
 const crop=$('crop'),meter=$('meter')
 function frame(){v.style.objectPosition=crop.value+'% 50%'}
 function times(){
