@@ -383,7 +383,7 @@ function panel(id){if(id==='layouts')requestAnimationFrame(paintLayout);
  $('panes').scrollTop=0
 }
 for(const b of document.querySelectorAll('#steps button'))b.onclick=()=>panel(b.dataset.panel)
-$('chooseAI').onclick=()=>{panel('picker');$('mode').focus();scanMsg.textContent='Select AI · English or AI · Norwegian, then Find highlights.'}
+$('chooseAI').onclick=()=>{if(busy)return;cancelScan();panel('picker');$('mode').focus();scanMsg.textContent='Select AI · English or AI · Norwegian, then Find highlights.'}
 function syncPlayhead(){
  if(!Number.isFinite(v.duration))return
  $('playhead').max=v.duration
@@ -427,7 +427,8 @@ function thumbnails(){
  vid.src=src
 }
 v.onloadedmetadata=()=>{if(!current)return;if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration<=0){v.onerror();return} thumbnails();$('scan').disabled=seek.disabled=false;$('spec').textContent=clock(v.duration)+' · '+v.videoWidth+' × '+v.videoHeight;seek.max=Math.max(0,v.duration-.2);seek.value=current.start;v.currentTime=current.start;setLength(+current.length);$('autoLen').checked=!current.highlights?.length;if(current.highlights?.length||current.words?.length){analysis={saved:true,stored:current.highlights||[],words:structuredClone(current.words||[]),warning:''};showPicks(false)}$('time').textContent=seek.value+'s';$('store').disabled=false;save.disabled=preview.disabled=false;times();remember();note.textContent='Ready to export. Pick a highlight or set your cut.'
- if(!analysis&&!current.demo)setTimeout(()=>{if(current&&!analysis&&!busy&&!$('scan').disabled){keepCut=true;$('scan').click()}},0)}
+ const pendingScan=scanId
+ if(!analysis&&!current.demo)setTimeout(()=>{if(pendingScan===scanId&&current&&!analysis&&!busy&&!$('scan').disabled){keepCut=true;$('scan').click()}},0)}
 seek.oninput=()=>{change();v.pause();end=0;v.currentTime=+seek.value;times();for(const b of choices.children)b.classList.remove('chosen')}
 function leaveStudio(){exitTarget='#projects';$('viewBatch').hidden=true;$('zoom').setAttribute('aria-pressed','false');$('zoom').textContent='＋ Zoom to cut';$('track').style.width='100%';if(dirty&&current?.saved&&!busy)persist();clearTimeout(autoTimer);dirty=false;probeStrip?.removeAttribute('src');$('film').replaceChildren();resetScan();v.pause();end=0;clearLink();if(src)URL.revokeObjectURL(src);src=null;current=artifact=null}
 function stop(){end=0;v.pause();if(rec?.state==='recording')rec.stop()}
