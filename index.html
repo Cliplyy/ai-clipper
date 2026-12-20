@@ -87,6 +87,16 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 #layoutCards .frame{fill:#0b0a10;stroke:#5c5175}
 #layoutCards .game{fill:#4f8a5b}
 #layoutCards .cam{fill:#c77dff}
+/* Caption styles: preview mirrors drawCaption() */
+#stage #sub{line-height:1.26;color:#fff}
+#stage #sub>span{display:inline}
+#sub[data-style=box]:not(:empty){background:rgba(0,0,0,.78);padding:var(--pad) 0}
+#sub[data-style=outline],#sub[data-style=karaoke]{-webkit-text-stroke:.2em #000;paint-order:stroke fill}
+#sub[data-style=clean]{text-shadow:0 2px 10px rgba(0,0,0,.85)}
+#sub .on{color:#ffe14d}
+/* Safe-zone guide (not exported): approx. area free of platform UI on 9:16 */
+#stage #safe{position:absolute;inset:0;pointer-events:none;z-index:3}
+#safe div{position:absolute;top:7.8%;bottom:26%;left:5.6%;right:11.1%;border:2px dashed #ffffffb0;border-radius:6px;box-shadow:0 0 0 100vmax #ff3b5c33}
 /* Suggestion cards */
 #choices .score{float:right;min-width:34px;margin-left:8px;padding:3px 7px;border-radius:999px;background:#3b2a63;color:#e6d8ff;font-size:12px;text-align:center}
 </style>
@@ -119,8 +129,8 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 <div class=bar><select id=mode aria-label="Highlight method"><option value="">Audio peaks</option><option value="motion">Scene changes</option><option value="english">AI · English</option><option value="norwegian">AI · Norwegian</option></select><button id=scan class=primary>✦ Find highlights</button><button id=cancelScan hidden>Cancel</button></div>
 <progress id=scanProgress aria-label="Analyzed video" max=1 value=0 hidden style="width:100%;accent-color:#ba9aff"></progress><div id=scanMsg role=status></div><div id=choices></div>
 </div>
-<div id=viewer><div id=spec></div><div id=framebox><div id=stage><video id=v playsinline controls></video><canvas hidden id=mix></canvas><div id=sub style="position:absolute;bottom:19%;left:10%;width:80%;pointer-events:none;text-align:center;font-weight:bold;text-shadow:0 1px 4px black"></div></div></div>
-<div id=transport><button id=preview class=outline>Preview</button><output id=position></output><select id=aspect aria-label="Output format"><option value=vertical>9:16</option><option value=square>1:1</option><option value=wide>16:9</option></select><button id=undo disabled aria-label="Undo trim or framing">↶</button><button id=redo disabled aria-label="Redo trim or framing">↷</button><button id=pin>Save cut</button></div></div>
+<div id=viewer><div id=spec></div><div id=framebox><div id=stage><video id=v playsinline controls></video><canvas hidden id=mix></canvas><div id=sub data-style=box style="position:absolute;bottom:26%;left:10%;width:80%;pointer-events:none;text-align:center;font-weight:bold"></div><div id=safe hidden aria-hidden=true><div></div></div></div></div>
+<div id=transport><button id=preview class=outline>Preview</button><output id=position></output><select id=aspect aria-label="Output format"><option value=vertical>9:16</option><option value=square>1:1</option><option value=wide>16:9</option></select><select id=quality aria-label="Export quality"><option value=1>720p</option><option value=1.5>1080p</option></select><button id=undo disabled aria-label="Undo trim or framing">↶</button><button id=redo disabled aria-label="Redo trim or framing">↷</button><button id=pin>Save cut</button></div></div>
 <div id=tools>
 <div id=steps role=group aria-label="Studio tools">
 <button data-panel=picker>Highlights</button><button data-panel=trim>Trim & crop</button><button data-panel=layouts>Layout</button><button data-panel=captions>Captions</button>
@@ -130,6 +140,7 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 <b class=paneTitle>Video layout</b>
 <div id=layoutCards role=radiogroup aria-label="Video layout"><button type=button role=radio data-scene=fill aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="56" rx="2" class=game /></svg><span>Fill</span></button><button type=button role=radio data-scene=fit aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="24" width="28" height="16" rx="2" class=game /></svg><span>Full game</span></button><button type=button role=radio data-scene=top aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="17" rx="2" class=cam /><rect x="4" y="23" width="28" height="37" rx="2" class=game /></svg><span>Cam on top</span></button><button type=button role=radio data-scene=bottom aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="37" rx="2" class=game /><rect x="4" y="43" width="28" height="17" rx="2" class=cam /></svg><span>Cam below</span></button><button type=button role=radio data-scene=inset aria-checked=false><svg viewBox="0 0 36 64" aria-hidden="true"><rect x="1" y="1" width="34" height="62" rx="4" class=frame /><rect x="4" y="4" width="28" height="56" rx="2" class=game /><rect x="20" y="7" width="10" height="9" rx="1.5" class=cam /></svg><span>Corner cam</span></button></div>
 <select id=scene hidden aria-label="Video layout"><option value=fill>Fill frame</option><option value=fit>Fit full recording</option><option value=top>Facecam above gameplay</option><option value=bottom>Facecam below gameplay</option><option value=inset>Corner facecam</option></select>
+<label><input type=checkbox id=safeZones> Show TikTok / Reels / Shorts safe zones</label>
 <div id=camOptions hidden>
 <p>Drag over the camera in your original recording. Drag again to replace the selection.</p>
 <canvas id=sourceMap aria-label="Draw a rectangle around your facecam"></canvas>
@@ -152,7 +163,7 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 </div>
 <div id=captions hidden>
 <div id=noText><p>Choose the language spoken in your video to generate editable captions. This runs highlight analysis again.</p><button id=chooseAI>Choose language →</button></div>
-<div id=captionTools hidden><div class=bar><label><input type=checkbox id=burn checked> Caption export</label><button id=srt>Download .srt</button></div><small>Auto captions · Check the text and approximate timings before sharing.</small><p><input id=findText type=search placeholder="Search transcript" aria-label="Search transcript"></p><div id=lines style="max-height:165px;overflow:auto"></div></div>
+<div id=captionTools hidden><div class=bar><label><input type=checkbox id=burn checked> Caption export</label><button id=srt>Download .srt</button></div><div class=bar><label for=capStyle>Caption style</label><select id=capStyle><option value=box>Boxed</option><option value=outline>Bold outline</option><option value=karaoke>Word highlight</option><option value=clean>Clean shadow</option></select></div><small>Auto captions · Check the text and approximate timings before sharing.</small><p><input id=findText type=search placeholder="Search transcript" aria-label="Search transcript"></p><div id=lines style="max-height:165px;overflow:auto"></div></div>
 </div>
 <div class=bar><button id=exportEdit>Download edit (.json)</button><button hidden id=cloudSave>Save to account</button></div>
 </div></div>
@@ -393,7 +404,7 @@ $('seconds').onchange=()=>trimTo(+$('seconds').value)
 $('markEnd').onclick=()=>trimTo(Math.round(v.currentTime-Number(seek.value)))
 v.addEventListener('play',()=>preview.textContent='Pause')
 v.addEventListener('pause',()=>preview.textContent='Preview')
-function openFile(f,row){if(!f||busy)return;release();clearCards();preview.disabled=true;dirty=false;previous=null;undoStack=[];redoStack=[];$('aspect').value=row?.aspect||'vertical';$('burn').checked=row?.burn??true;ratio();panel('picker');resetScan();document.querySelectorAll('#grid video').forEach(x=>x.pause());if(row)row.saved=true;current=row||{id:crypto.randomUUID(),name:f.name,file:f,kind:'project',start:0,length:'15'};current.source||=crypto.randomUUID();change();$('store').disabled=true;$('editor').hidden=false;$('heading').textContent='Clip studio';$('filename').textContent=f.name;$('spec').textContent='';crop.value=row?.crop??50;restoreLayout(row?.layout);frame();$('scan').disabled=seek.disabled=true;note.textContent='Loading…';save.disabled=preview.disabled=true;seek.value=0;$('time').textContent='0s';if(src)URL.revokeObjectURL(src);v.src=src=URL.createObjectURL(f);history.pushState({},'', '/studio#edit');route()}
+function openFile(f,row){if(!f||busy)return;release();clearCards();preview.disabled=true;dirty=false;previous=null;undoStack=[];redoStack=[];$('aspect').value=row?.aspect||'vertical';$('capStyle').value=captionStyles[row?.capStyle]?row.capStyle:'box';$('quality').value=row?.quality==='1.5'?'1.5':'1';$('burn').checked=row?.burn??true;ratio();panel('picker');resetScan();document.querySelectorAll('#grid video').forEach(x=>x.pause());if(row)row.saved=true;current=row||{id:crypto.randomUUID(),name:f.name,file:f,kind:'project',start:0,length:'15'};current.source||=crypto.randomUUID();change();$('store').disabled=true;$('editor').hidden=false;$('heading').textContent='Clip studio';$('filename').textContent=f.name;$('spec').textContent='';crop.value=row?.crop??50;restoreLayout(row?.layout);frame();$('scan').disabled=seek.disabled=true;note.textContent='Loading…';save.disabled=preview.disabled=true;seek.value=0;$('time').textContent='0s';if(src)URL.revokeObjectURL(src);v.src=src=URL.createObjectURL(f);history.pushState({},'', '/studio#edit');route()}
 $('pick').onchange=e=>{openFile(e.target.files[0]);e.target.value=''}
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');openFile(e.dataTransfer.files[0])}
 v.onerror=()=>{cancelScan();$('scan').disabled=save.disabled=preview.disabled=true;scanMsg.textContent='Unsupported source';note.textContent='Cannot read this video. Try an H.264 MP4.'}
@@ -423,7 +434,7 @@ function stop(){end=0;v.pause();if(rec?.state==='recording')rec.stop()}
 v.ontimeupdate=()=>{if(end&&v.currentTime>=end)stop()};v.onended=stop
 preview.onclick=()=>{if(!v.paused){stop();return}v.currentTime=+seek.value;end=+seek.value + +len.value;v.play().catch(()=>note.textContent='Playback failed. Try an MP4 with H.264 video.')}
 v.onplay=()=>preview.textContent='Pause';v.onpause=()=>preview.textContent='Preview'
-function lock(b){for(const control of $('layouts').querySelectorAll('button,select,input'))control.disabled=b;if(b&&current?.saved&&dirty)persist();$('aspect').disabled=$('pin').disabled=$('burn').disabled=b;if(b)cancelScan();busy=b;$('autoLen').disabled=b;for(const box of document.querySelectorAll("#lines textarea"))box.disabled=b;v.controls=!b;for(let el of [$('playhead'),$('seconds'),$('markEnd'),save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('genre'),$('lead'),$('mode'),$('store')])el.disabled=b}
+function lock(b){for(const control of $('layouts').querySelectorAll('button,select,input'))control.disabled=b;if(b&&current?.saved&&dirty)persist();$('aspect').disabled=$('pin').disabled=$('burn').disabled=$('quality').disabled=$('capStyle').disabled=b;if(b)cancelScan();busy=b;$('autoLen').disabled=b;for(const box of document.querySelectorAll("#lines textarea"))box.disabled=b;v.controls=!b;for(let el of [$('playhead'),$('seconds'),$('markEnd'),save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('genre'),$('lead'),$('mode'),$('store')])el.disabled=b}
 // Export audio. Chrome/Edge: captureStream(). Safari has no HTMLMediaElement.captureStream and
 // Firefox's mozCaptureStream mutes playback, so route the element through Web Audio instead (QA-01).
 let audioGraph
@@ -444,7 +455,8 @@ save.onclick=async()=>{
  const start=+seek.value,until=Math.min(v.duration,start+Number(len.value))
  let stream,original,audioOut,writer,finished=false,raf,timeout,check
  const chunks=[]
- const c=document.createElement('canvas');;[c.width,c.height]=dimensions()
+ const q=+$('quality').value||1,capStyle=$('capStyle').value
+ const c=document.createElement('canvas');;[c.width,c.height]=dimensions().map(n=>2*Math.round(n*q/2))
  const ctx=c.getContext('2d')
  function cleanup(message){
  if(finished)return
@@ -466,15 +478,9 @@ save.onclick=async()=>{
  const cues=$('burn').checked?captionCues(analysis?.words||[],start,until):[]
  const draw=()=>{
  compose(ctx,c.width,c.height)
- if(!mix.hidden&&mix.width===c.width&&mix.height===c.height)mix.getContext('2d').drawImage(c,0,0)
+ if(!mix.hidden&&mix.width)mix.getContext('2d').drawImage(c,0,0,mix.width,mix.height)
  const cue=cues.find(x=>v.currentTime>=x.from&&v.currentTime<x.to)
- if(!cue)return
- ctx.save()
- const {font,lines,lineHeight}=captionLayout(ctx,cue.text,c.width-100),boxH=lines.length*lineHeight+24
- const bottom=Math.min(c.height*.74+78,c.height*(1-bottomSpace()))
- ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(32,bottom-boxH,c.width-64,boxH)
- ctx.font=font;ctx.textAlign='center';ctx.fillStyle='white'
- lines.forEach((line,i)=>ctx.fillText(line,c.width/2,bottom-boxH+12+lineHeight*(i+.78),c.width-100));ctx.restore()
+ if(cue)drawCaption(ctx,cue,v.currentTime,c.width,c.height,capStyle)
  }
  draw();stream=c.captureStream(30);audioOut=exportAudio();original=audioOut?.stream
  if(original&&!audioOut.silent)original.getAudioTracks().forEach(t=>stream.addTrack(t))
@@ -610,7 +616,7 @@ async function library(){
 }
 $('libSearch').oninput=library;$('libSort').onchange=library
 function snapshot(){
- return {...current,layout:layoutState(),crop:+crop.value,start:+seek.value,length:len.value,words:structuredClone(analysis?.words||[]),highlights:picksForSave(),aspect:$('aspect').value,burn:$('burn').checked,updated:Date.now()}
+ return {...current,layout:layoutState(),crop:+crop.value,start:+seek.value,length:len.value,words:structuredClone(analysis?.words||[]),highlights:picksForSave(),aspect:$('aspect').value,burn:$('burn').checked,capStyle:$('capStyle').value,quality:$('quality').value,updated:Date.now()}
 }
 let revisionSave=0
 async function persist(cut=false){
@@ -951,9 +957,11 @@ function showPicks(selectFirst=true){
  if(selectFirst&&list.length){setLength(Math.ceil(list[0].end-list[0].start));seek.value=list[0].start;seek.oninput();choices.firstChild.classList.add('chosen')}
 }
 // Wraps a caption into at most two lines, shrinking the font before squeezing glyphs (QA-07).
-function captionLayout(ctx,text,maxWidth){
+// Base caption size at 720 px width; short-form captions read best around 4 % of frame height.
+const CAPTION_SIZE=52
+function captionLayout(ctx,text,maxWidth,k=1){
  const words=text.trim().split(/\s+/).filter(Boolean)
- for(let size=43;;size-=3){
+ for(let size=Math.round(CAPTION_SIZE*k);;size-=Math.max(1,Math.round(3*k))){
   const font='bold '+size+'px sans-serif';ctx.font=font
   const lines=[]
   for(const word of words){
@@ -961,10 +969,46 @@ function captionLayout(ctx,text,maxWidth){
    if(lines.length&&ctx.measureText(next).width<=maxWidth)lines[lines.length-1]=next
    else lines.push(word)
   }
-  if(size<=28||lines.length<=2&&lines.every(l=>ctx.measureText(l).width<=maxWidth))
+  if(size<=28*k||lines.length<=2&&lines.every(l=>ctx.measureText(l).width<=maxWidth))
    return {font,size,lineHeight:Math.round(size*1.26),lines:lines.length>2?[lines[0],lines.slice(1).join(' ')]:lines}
  }
 }
+// Captions sit above the bottom 26 % that TikTok/Reels/Shorts cover with their own UI.
+const CAPTION_BOTTOM=.74
+function captionBottom(){return Math.min(CAPTION_BOTTOM,1-bottomSpace())}
+const captionStyles={box:'Boxed',outline:'Bold outline',karaoke:'Word highlight',clean:'Clean shadow'}
+function drawCaption(ctx,cue,t,W,H,style){
+ const k=Math.min(W,H)/720,{font,size,lines,lineHeight}=captionLayout(ctx,cue.text,W-100*k,k)
+ const pad=12*k,boxH=lines.length*lineHeight+2*pad,bottom=H*captionBottom()
+ const total=cue.text.trim().split(/\s+/).length,active=Math.min(total-1,Math.floor((t-cue.from)/Math.max(.01,cue.to-cue.from)*total))
+ ctx.save()
+ if(style==='box'){ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(32*k,bottom-boxH,W-64*k,boxH)}
+ ctx.font=font;ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round'
+ let n=0
+ lines.forEach((line,i)=>{
+  const y=bottom-boxH+pad+lineHeight*(i+.78)
+  let x=(W-ctx.measureText(line).width)/2
+  for(const word of line.split(' ')){
+   if(style==='outline'||style==='karaoke'){ctx.lineWidth=size*.2;ctx.strokeStyle='#000';ctx.strokeText(word,x,y)}
+   if(style==='clean'){ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=10*k;ctx.shadowOffsetY=2*k}
+   ctx.fillStyle=style==='karaoke'&&n===active?'#ffe14d':'#fff'
+   ctx.fillText(word,x,y);ctx.shadowBlur=0;ctx.shadowOffsetY=0
+   x+=ctx.measureText(word+' ').width;n++
+  }
+ })
+ ctx.restore()
+}
+function syncCaptionPreview(){
+ const sub=$('sub'),stage=$('stage'),[W,H]=dimensions(),k=Math.min(W,H)/720
+ sub.dataset.style=$('capStyle').value
+ const px=stage.clientHeight/H
+ sub.style.fontSize=CAPTION_SIZE*k*px+'px'
+ sub.style.bottom=100*(1-captionBottom())+'%'
+ sub.style.left=100*32*k/W+'%';sub.style.width=100*(W-64*k)/W+'%'
+ sub.style.setProperty('--pad',12*k*px+'px')
+ $('safe').hidden=!$('safeZones').checked||$('aspect').value!=='vertical'
+}
+new ResizeObserver(()=>syncCaptionPreview()).observe($('stage'))
 function captionCues(words,start,end){
  const cues=[]
  words.forEach(({timestamp:[a,b],text},i)=>{
@@ -1143,12 +1187,20 @@ function setLength(n){
 }
 function picksForSave(){return (analysis?.list||[]).map(p=>({start:p.start,duration:Math.max(1,Math.ceil(p.end-p.start))}))}
 function subtitles(){
- const t=v.currentTime
+ const t=v.currentTime,sub=$('sub')
  const w=analysis?.words.find(w=>w.timestamp[0]<=t&&t<(w.timestamp[1]??w.timestamp[0]+4))
- $('sub').textContent=w&&$('burn').checked?captionCues([w],0,v.duration).find(c=>c.from<=t&&t<c.to)?.text||'':''
+ const cue=w&&$('burn').checked?captionCues([w],0,v.duration).find(c=>c.from<=t&&t<c.to):null
+ if(!cue){sub.replaceChildren();return}
+ const words=cue.text.split(/\s+/),active=Math.min(words.length-1,Math.floor((t-cue.from)/Math.max(.01,cue.to-cue.from)*words.length))
+ const inner=document.createElement('span')
+ words.forEach((word,i)=>{const s=el('span',word);if($('capStyle').value==='karaoke'&&i===active)s.className='on';inner.append(s,' ')})
+ sub.replaceChildren(inner)
 }
 v.addEventListener('timeupdate',subtitles)
 $('burn').addEventListener('change',()=>{change();subtitles()})
+$('capStyle').onchange=()=>{change();syncCaptionPreview();subtitles()}
+$('safeZones').onchange=syncCaptionPreview
+$('quality').onchange=change
 function renderLines(){
  const wrap=$('lines'),query=$('findText').value.trim().toLowerCase()
  wrap.replaceChildren()
@@ -1234,9 +1286,9 @@ function ratio(){
  $('stage').style.aspectRatio=w+'/'+h
  $('stage').style.height='min(100cqh,'+100*h/w+'cqw)'
 }
-$('aspect').onchange=()=>{ratio();paintLayout();change()}
+$('aspect').onchange=()=>{ratio();paintLayout();syncCaptionPreview();change()}
 let undoStack=[],redoStack=[],previous=null,editing=false
-function editState(){return [seek.value,len.value,crop.value,$('aspect').value,$('burn').checked,layoutState(),JSON.stringify(analysis?.words?.map(w=>w.text)||[])]}
+function editState(){return [seek.value,len.value,crop.value,$('aspect').value,$('burn').checked,layoutState(),$('capStyle').value,JSON.stringify(analysis?.words?.map(w=>w.text)||[])]}
 function remember(){
  if(!current||busy||preview.disabled||editing)return
  const next=editState()
@@ -1247,7 +1299,7 @@ function remember(){
 function historyStep(from,to){
  if(!from.length||busy||editing)return
  to.push(editState())
- const [a,b,c,d,e,layout,texts]=from.pop();restoreLayout(layout)
+ const [a,b,c,d,e,layout,style,texts]=from.pop();restoreLayout(layout);$('capStyle').value=style
  // Caption text is part of history (QA-08); skip if the transcript has since been replaced.
  const words=texts?JSON.parse(texts):[]
  if(analysis?.words&&words.length===analysis.words.length&&words.some((t,i)=>t!==analysis.words[i].text)){analysis.words.forEach((w,i)=>w.text=words[i]);renderLines();queueSave()}
@@ -1347,7 +1399,7 @@ function compose(ctx,W,H){
 }
 function paintLayout(){
  if(!current||v.readyState<2||!v.videoWidth)return
- $('sub').style.bottom=Math.max(19,bottomSpace()*100)+'%'
+ syncCaptionPreview()
  if(!mix.hidden){
  const [W,H]=dimensions()
  if(mix.width!==W){mix.width=W}if(mix.height!==H)mix.height=H
@@ -1380,15 +1432,16 @@ sourceMap.onpointermove=e=>{
 }
 sourceMap.onlostpointercapture=()=>{drawing=null;refreshed()}
 $('saveLayout').onclick=()=>{
- try{localStorage.setItem('cliply-layout',JSON.stringify([layoutState(),$('aspect').value,crop.value]));$('presetNote').textContent='Preset saved on this device.'}catch{$('presetNote').textContent='Browser storage unavailable.'}
+ try{localStorage.setItem('cliply-layout',JSON.stringify([layoutState(),$('aspect').value,crop.value,$('capStyle').value]));$('presetNote').textContent='Preset saved on this device.'}catch{$('presetNote').textContent='Browser storage unavailable.'}
 }
 $('loadLayout').onclick=()=>{
- try{const [state,aspect,pos]=JSON.parse(localStorage.getItem('cliply-layout'))
+ try{const [state,aspect,pos,style='box']=JSON.parse(localStorage.getItem('cliply-layout'))
  // Validate before applying: a stale or edited preset must not leave the editor in an invalid state (QA-09).
  const [scene,box,size,corner,fit]=JSON.parse(state)
  const unit=n=>Number.isFinite(n)&&n>=0&&n<=1
  if(!['vertical','square','wide'].includes(aspect)||!Number.isFinite(+pos)||+pos<0||+pos>100||![...$('scene').options].some(o=>o.value===scene)
-  ||!Array.isArray(box)||box.length!==4||!box.every(unit)||box[2]<=0||box[3]<=0||!(+size>=15&&+size<=48)||!['tr','tl','br','bl'].includes(corner)||typeof fit!=='boolean')throw Error()
+  ||!Array.isArray(box)||box.length!==4||!box.every(unit)||box[2]<=0||box[3]<=0||!(+size>=15&&+size<=48)||!['tr','tl','br','bl'].includes(corner)||typeof fit!=='boolean'||!captionStyles[style])throw Error()
+ $('capStyle').value=style
  $('aspect').value=aspect;crop.value=pos;restoreLayout(state);ratio();frame();change();$('presetNote').textContent='Preset applied. Check your camera selection.'}
  catch{$('presetNote').textContent=localStorage.getItem('cliply-layout')?'Saved preset is invalid. Save a new one.':'Save a preset first.'}
 }

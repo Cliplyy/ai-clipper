@@ -58,11 +58,11 @@ test.describe('captions', () => {
     await showPanel(page, 'captions')
     await page.locator('#lines textarea').first().fill('BURN TEST')
     const on = await exportClip(page, info, 'captions-on')
-    expect(colour(pixel(on.file, 1.5, 40, 970))).toBe('black') // caption box (rgba .78 black) at 74% height
+    expect(colour(pixel(on.file, 1.5, 40, 910))).toBe('black') // boxed caption ends at 74% height (above platform UI)
     await showPanel(page, 'captions')
     await page.locator('#burn').uncheck()
     const off = await exportClip(page, info, 'captions-off')
-    expect(colour(pixel(off.file, 1.5, 40, 970))).toBe('green')
+    expect(colour(pixel(off.file, 1.5, 40, 910))).toBe('green')
   })
 
   test('preview caption sits where the export draws it', async ({ page }) => {
@@ -72,7 +72,7 @@ test.describe('captions', () => {
       const s = document.getElementById('stage').getBoundingClientRect(), c = document.getElementById('sub').getBoundingClientRect()
       return (c.top + c.height / 2 - s.top) / s.height
     })
-    const exportCentre = (Math.min(1280 * 0.74, 1280 - 78) + 39) / 1280
+    const exportCentre = await page.evaluate(() => { const box = Math.round(CAPTION_SIZE * 1.26) + 24; return (1280 * 0.74 - box / 2) / 1280 }) // one-line box ending at 74 %
     expect(Math.abs(previewCentre - exportCentre), `preview ${previewCentre.toFixed(3)} vs export ${exportCentre.toFixed(3)}`).toBeLessThan(0.05)
   })
 
