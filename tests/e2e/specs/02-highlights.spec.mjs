@@ -96,3 +96,30 @@ test.describe('highlights', () => {
     await expect(page.locator('#preview')).toHaveText('Pause')
   })
 })
+
+test('gaming can pick a quieter local burst after an extremely loud one', async ({page}) => {
+  await page.goto('/studio')
+  const events = await page.evaluate(() => {
+    const levels = Array(120).fill(.0002)
+    levels[20] = 1
+    levels[90] = .005
+    return rankClips(levels,60,15,[],'gaming').map(p => p.event)
+  })
+  expect(events).toContain(10)
+  expect(events).toContain(45)
+})
+
+test('gaming ignores steady noise and a sustained gain change', async ({page}) => {
+  await page.goto('/studio')
+  expect(await page.evaluate(() => rankClips([...Array(60).fill(.01), ...Array(60).fill(.2)],60,15,[],'gaming'))).toEqual([])
+})
+
+test('gaming labels a reaction supported by a nearby burst', async ({page}) => {
+  await page.goto('/studio')
+  const reason = await page.evaluate(() => {
+    const levels = Array(60).fill(.001)
+    levels[23] = .25
+    return rankClips(levels,30,15,[{timestamp:[12,13],text:'No way!'}],'gaming')[0].reason
+  })
+  expect(reason).toContain('Spoken reaction + audio peak')
+})
