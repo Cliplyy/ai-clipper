@@ -101,6 +101,7 @@ export function probe(file) {
 /** RGB of one source pixel at time t (seconds) in a media file. */
 export function pixel(file, t, x, y) {
   const buf = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', file, '-frames:v', '1', '-vf', `format=rgb24,crop=1:1:${x}:${y}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
+  if (buf.length < 3) throw new Error(`no decodable video frame at ${t}s in ${path.basename(file)} (frozen or truncated video track?)`)
   return [...buf.subarray(0, 3)]
 }
 

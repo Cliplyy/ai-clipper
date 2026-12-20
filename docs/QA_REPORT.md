@@ -104,7 +104,7 @@ Every finding has a test marked `test.fail('QA-xx …')`. When a fix lands, that
 
 ## Results of this pass
 
-Results per spec are filled in by the latest run in `docs/HANDOFF.md`.
+`npm test`, Chrome for Testing 158 (Linux, 2 cores, no GPU), 2026-12-20: **125 tests, 125 green** after one test-point fix, of which 17 are expected failures tracking QA-02, 04–11. `npm run test:perf`: 2 expected failures (QA-03). `@slow` long-video specs: 6/6 passed in about 46 s. Firefox/WebKit: not run.
 
 ## Not covered yet
 

@@ -3,9 +3,10 @@
 Newest entry first. Each entry: date, agent, branch, last commit, done, half-done, tests run, next step.
 Keep it short; detail belongs in PR descriptions and `docs/QA_REPORT.md`.
 
-## 2026-12-20 · Claude · feature/studio-regression-tests (in progress)
+## 2026-12-20 · Claude · feature/studio-regression-tests (draft PR #1)
 - **Task:** Playwright regression tests for the studio (owner's task 1). No changes to `index.html`, production, Supabase or Railway.
-- **Done:** test harness in `tests/e2e/` (own package.json, local server mirroring vercel.json, synthetic media via FFmpeg, all external traffic blocked; Whisper and mediabunny served locally). Specs 01–11 written. 01–08 and 11 run on Chrome 158: confirmed bugs are marked `test.fail('QA-xx …')`.
-- **Half-done:** 09-responsive and 10-long-video not yet run. `docs/QA_REPORT.md` not yet written.
-- **Next step:** run 09 and 10, write QA report, open draft PR.
-- **Note for Codex:** refactoring `index.html` will likely break selectors. Run `cd tests/e2e && npm ci && npm test` before and after; a test that flips from expected-fail to pass means a QA bug got fixed (remove its `test.fail`).
+- **Done:** suite in `tests/e2e/` covering all 12 requested areas (specs 01–11 + cross-browser). Findings QA-01…QA-11 in `docs/QA_REPORT.md`, each with a `test.fail` test. Added `AGENTS.md` (with switching protocol), `CLAUDE.md`, this file.
+- **Tests actually run:** `npm test` on Chrome for Testing 158, Linux, 2 cores, no GPU: 125 tests, 124 passed (including 17 expected failures for known bugs), 1 failed because of a test-point mistake, fixed and re-run twice green. `@perf` run separately: 2 expected failures (QA-03). Long-video specs: 6/6 pass in ~46 s.
+- **Not run:** Firefox/WebKit (Playwright browser downloads blocked in the sandbox), real devices, real gameplay, real Whisper, sign-in/cloud save.
+- **Next step (owner decides):** fix QA-01/02/03/04 first (export compatibility, MP4, frame drops, storage). Add a GitHub Actions workflow that runs `npm test` on PRs. Run `npm run test:cross-browser` on a machine where Playwright browsers install.
+- **Note for Codex:** refactoring `index.html` will likely break selectors or the globals read in `helpers.mjs` (`state()`, `picks()`). Run `cd tests/e2e && npm ci && npm test` before and after. A test that flips from expected-fail to pass means a QA bug got fixed: remove its `test.fail` and update the report.

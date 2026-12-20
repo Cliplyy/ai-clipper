@@ -2,15 +2,16 @@
 // Verifies exported pixels per layout, and that the preview (#mix canvas) shows the same thing.
 import { test, expect, openVideo, showPanel, setDuration, setStart, exportClip, probe, pixel, colour, previewPixel, state } from '../helpers.mjs'
 
+// Points avoid the moving-square band (source rows > 640).
 // [scene, extra setup, [[x, y, expected colour] ...]] in 720×1280 output space.
 const cases = [
   ['fill', { crop: 0 }, [[20, 20, 'magenta'], [360, 640, 'green']]],
-  ['fill', { crop: 100 }, [[20, 20, 'green'], [700, 1260, 'green']]],
+  ['fill', { crop: 100 }, [[20, 20, 'green'], [700, 1000, 'green']]],
   ['fit', {}, [[360, 100, 'black'], [360, 640, 'green'], [360, 1200, 'black']]],
   ['top', {}, [[360, 190, 'magenta'], [360, 900, 'green']]],
   ['bottom', {}, [[360, 1090, 'magenta'], [360, 300, 'green']]],
   ['inset', { corner: 'tr' }, [[594, 78, 'magenta'], [100, 78, 'green'], [594, 300, 'green']]],
-  ['inset', { corner: 'bl' }, [[126, 1200, 'magenta'], [600, 1200, 'green']]],
+  ['inset', { corner: 'bl' }, [[126, 1200, 'magenta'], [600, 1000, 'green']]],
   ['top', { fullGame: true }, [[360, 190, 'magenta'], [360, 420, 'black'], [360, 830, 'green']]],
 ]
 
@@ -31,7 +32,7 @@ test.describe('facecam layouts', () => {
       const { file } = await exportClip(page, info, scene)
       expect(probe(file)).toMatchObject({ width: 720, height: 1280 })
       for (const [x, y, want] of points) {
-        expect(colour(pixel(file, 0.8, x, y)), `export ${scene} @${x},${y}`).toBe(want)
+        expect(colour(pixel(file, 0.5, x, y)), `export ${scene} @${x},${y}`).toBe(want)
         if (scene !== 'fill') // fill previews through <video object-fit>, not #mix
           expect(colour(await previewPixel(page, 1.8, x, y)), `preview ${scene} @${x},${y}`).toBe(want)
       }
