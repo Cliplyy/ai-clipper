@@ -1,7 +1,35 @@
+import { execFileSync, spawnSync } from 'node:child_process'
 // Area: export in all three output formats.
 import { test, expect, openVideo, showPanel, setDuration, setStart, exportClip, probe, storedRows, notes, watchNotes } from '../helpers.mjs'
 
 const formats = [['vertical', 720, 1280], ['square', 720, 720], ['wide', 1280, 720]]
+
+test.describe('fast export', () => {
+  test('encodes faster than real time at a steady 30 fps with audio in sync', async ({ page }, info) => {
+    await openVideo(page, 'gameplay.webm')
+    await setStart(page, 11); await setDuration(page, 10)
+    const r = await exportClip(page, info, 'fast')
+    const p = probe(r.file)
+    info.annotations.push({ type: 'measurement', description: `10 s clip in ${r.elapsed.toFixed(1)} s, ${p.frames} frames, ${p.video}/${p.audio}` })
+    expect(r.type).toBe('video/mp4')
+    expect(r.elapsed, 'seconds for a 10 s clip').toBeLessThan(9)
+    expect(p.fps).toBeGreaterThan(29); expect(p.fps).toBeLessThan(31)
+    expect(p.decoded).toBeGreaterThan(9.8)
+    expect(p.audio).toBeTruthy()
+    // loud burst at source 12–13 s must land at 1–2 s in the clip
+    const volume = from => Number(spawnSync('ffmpeg', ['-v', 'info', '-ss', String(from), '-t', '0.8', '-i', r.file, '-af', 'volumedetect', '-vn', '-f', 'null', '-']).stderr.toString().match(/mean_volume: (-?[\d.]+)/)[1])
+    expect(volume(1.1) - volume(5), 'burst (dB above quiet part)').toBeGreaterThan(20)
+  })
+
+  test('falls back to real-time recording when WebCodecs is missing', async ({ page }, info) => {
+    await page.addInitScript(() => { delete window.VideoEncoder })
+    await openVideo(page, 'gameplay.webm')
+    await setDuration(page, 2)
+    const r = await exportClip(page, info, 'realtime')
+    expect(r.notes.some(n => n.includes('Keep this tab visible'))).toBe(true)
+    expect(probe(r.file).audio).toBeTruthy()
+  })
+})
 
 test.describe('export', () => {
   for (const source of ['gameplay.webm', 'gameplay.mp4']) {

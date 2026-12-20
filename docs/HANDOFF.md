@@ -3,6 +3,15 @@
 Newest entry first. Each entry: date, agent, branch, last commit, done, half-done, tests run, next step.
 Keep it short; detail belongs in PR descriptions and `docs/QA_REPORT.md`.
 
+## 2026-12-20 · Claude · feature/fast-export (PR → main)
+- **Why:** export ran in real time (a 60 s clip took 60 s and the tab had to stay visible) and dropped frames on slow machines.
+- **Done:** `fastExport()` decodes frames with WebCodecs via mediabunny (`CanvasSink`), draws them with the same `compose()` + `drawCaption()` as the preview, and encodes H.264 + AAC (Opus where no AAC encoder exists, e.g. Chrome on Linux) into MP4. Steady 30 fps, works with the tab hidden. If the browser has no encoder, or has audio but no audio encoder, it falls back to the old real-time MediaRecorder path, so sound is never dropped silently. `compose()` now takes an optional image source.
+- **Measured (2 cores, no GPU):** 10 s clip in ~3.6 s, 300/300 frames, audio burst at the right time.
+- **Copy:** "Export runs in real time" texts replaced ("Ready to export").
+- **Tests:** `npm test` 142/142, `@perf` 2/2. New: `08-export` › "fast export", `11-errors` fallbacks.
+- **Includes PR #4** if it is not merged yet (branched from it).
+- **Next:** owner tests with a real recording on PC; then batch export of all suggestions, facecam auto-detection.
+
 ## 2026-12-20 · Claude · feature/unify-workspace (PR #4 → main)
 - **Merged earlier:** PR #3 (tests, QA fixes, redesign) was merged to `main` by the owner and is live on https://cliply-ai.vercel.app.
 - **Workflow:** Claude pushes a branch and opens a PR against `main`; the owner merges (one click). Merging deploys production via Vercel.
