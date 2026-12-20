@@ -3,6 +3,14 @@
 Newest entry first. Each entry: date, agent, branch, last commit, done, half-done, tests run, next step.
 Keep it short; detail belongs in PR descriptions and `docs/QA_REPORT.md`.
 
+## 2026-12-20 · Claude · feature/unify-workspace (PR #4 → main)
+- **Merged earlier:** PR #3 (tests, QA fixes, redesign) was merged to `main` by the owner and is live on https://cliply-ai.vercel.app.
+- **Workflow:** Claude pushes a branch and opens a PR against `main`; the owner merges (one click). Merging deploys production via Vercel.
+- **Why this PR:** the landing page had its own "My workspace" dashboard (`#board`, `render()`) duplicating the studio library with different code and tabs.
+- **Done:** dashboard removed; `/#dashboard` redirects to `/studio#projects`. Account (`#railAccount`) and "Import edit (.json)" (`#importEdit`) live in the studio. Landing page rebuilt: hero, features, how it works, FAQ, footer; "STUDIO / TEST BUILD" removed; header button "Open studio". After magic-link sign-in users go to `/studio#projects` (redirect URL unchanged, so no Supabase setting needed).
+- **Tests:** `npm test` 139/139 (Chrome 158). New tests in `12-studio-ux` › "one workspace".
+- **Next:** backend review (owner OK needed before anything that deploys to Railway), batch export, facecam detection, iPhone check.
+
 ## 2026-12-20 · Claude · feature/studio-redesign (draft PR #3, stacked on #2)
 - **Ownership:** Claude still owns `index.html` (Codex idle). Merge order: #1 → #2 → #3.
 - **Done:** customer-facing studio upgrades from `docs/COMPETITOR_ANALYSIS.md`:

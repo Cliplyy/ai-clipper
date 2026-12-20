@@ -43,7 +43,7 @@ test.describe('error handling', () => {
   })
 
   test('account service unavailable does not block local editing', async ({ page }) => {
-    await page.goto('/#dashboard')
+    await page.goto('/studio')
     await expect(page.locator('#notice')).toHaveText('Accounts unavailable. Local editing still works.')
     await openVideo(page, 'gameplay.webm')
   })
@@ -72,7 +72,7 @@ test.describe('error handling', () => {
   test('invalid edit file is rejected', async ({ page }, info) => {
     const messages = []; page.removeAllListeners('dialog'); page.on('dialog', d => { messages.push(d.message()); d.dismiss() })
     const bad = info.outputPath('bad.json'); fs.writeFileSync(bad, '{"title":1}')
-    await page.goto('/#dashboard')
+    await page.goto('/studio')
     await page.setInputFiles('#editFile', bad)
     await expect.poll(() => messages).toEqual(['Invalid Cliply edit.'])
     const notJson = info.outputPath('x.json'); fs.writeFileSync(notJson, 'nope')
@@ -84,7 +84,7 @@ test.describe('error handling', () => {
     const messages = []; page.removeAllListeners('dialog'); page.on('dialog', d => { messages.push(d.message()); d.dismiss() })
     const edit = info.outputPath('edit.json')
     fs.writeFileSync(edit, JSON.stringify({ title: 'x', seconds: 1, duration: 5, bytes: 123, crop: 50, highlights: [] }))
-    await page.goto('/#dashboard')
+    await page.goto('/studio')
     await page.setInputFiles('#editFile', edit)
     await page.setInputFiles('#source', media('gameplay.webm'))
     await expect.poll(() => messages).toEqual(['The size does not match. Please load the edit again with the original video.'])

@@ -130,3 +130,32 @@ test.describe('safe zones and quality', () => {
     })
   }
 })
+
+test.describe('one workspace', () => {
+  test('old dashboard links open the studio workspace', async ({ page }) => {
+    await page.goto('/#dashboard')
+    await expect(page).toHaveURL(/\/studio#projects$/)
+    await expect(page.locator('#libTitle')).toHaveText('Projects')
+  })
+
+  test('landing page sends people to the studio and has no test-build wording', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('body')).not.toContainText(/test build/i)
+    await expect(page.locator('#dash')).toHaveAttribute('href', '/studio')
+    for (const id of ['#features', '#how', '#faq']) await expect(page.locator(id)).toBeVisible()
+    await page.locator('#dash').click()
+    await expect(page).toHaveURL(/\/studio$/)
+    for (const id of ['#features', '#how', '#faq', 'main']) await expect(page.locator(id)).toBeHidden()
+  })
+
+  test('account and edit import are reachable inside the studio', async ({ page }) => {
+    await page.goto('/studio')
+    await page.locator('#railAccount').click()
+    await expect(page.locator('#account')).toBeVisible()
+    await expect(page.locator('#message')).toHaveText('Accounts are unavailable right now. Local editing still works.')
+    await page.locator('#account').getByRole('button', { name: 'Close' }).click()
+    const chooser = page.waitForEvent('filechooser')
+    await page.locator('#importEdit').click()
+    expect((await chooser).isMultiple()).toBe(false)
+  })
+})
