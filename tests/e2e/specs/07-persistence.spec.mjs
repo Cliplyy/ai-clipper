@@ -50,7 +50,6 @@ test.describe('autosave', () => {
   })
 
   test('reloading right after an edit does not lose it', async ({ page }) => {
-    test.fail(true, 'QA-05: edits in the 850 ms autosave window are lost when the tab closes. See docs/QA_REPORT.md')
     await openVideo(page, 'gameplay.webm')
     await page.locator('#store').click()
     await expect(page.locator('#store')).toHaveText('Saved ✓')
@@ -125,7 +124,6 @@ test.describe('reopen', () => {
   })
 
   test('saving extra cuts does not duplicate the source video in storage', async ({ page }) => {
-    test.fail(true, 'QA-04: every saved cut stores another full copy of the source video. See docs/QA_REPORT.md')
     // Every IndexedDB row stores `file`. If the browser does not deduplicate, each saved cut
     // costs another copy of the full recording (multi-GB for real gaming sessions).
     await openVideo(page, 'gameplay.mp4')

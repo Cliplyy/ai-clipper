@@ -67,7 +67,6 @@ test.describe('undo and redo', () => {
 test.describe('undo coverage gaps', () => {
   test.use({ whisper: { chunks: [{ timestamp: [2, 4], text: 'Original text' }] } })
   test('caption text edits can be undone', async ({ page }) => {
-    test.fail(true, 'QA-08: caption text edits are outside undo/redo. See docs/QA_REPORT.md')
     await openVideo(page, 'gameplay.webm')
     await scan(page, { mode: 'english' })
     await showPanel(page, 'captions')

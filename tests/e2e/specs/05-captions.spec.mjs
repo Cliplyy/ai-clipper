@@ -77,16 +77,17 @@ test.describe('captions', () => {
   })
 
   test('long caption lines fit inside the exported frame', async ({ page }) => {
-    test.fail(true, 'QA-07: export squeezes long captions onto one line; preview wraps. See docs/QA_REPORT.md')
-    // Export draws one line with fillText(maxWidth); preview wraps. Five long words must stay legible.
+    // Export must wrap/shrink instead of squeezing glyphs with fillText(maxWidth).
     await transcribed(page)
-    await page.locator('#lines textarea').first().fill('Unbelievable incredible extraordinary championship performance')
-    const widthRatio = await page.evaluate(() => {
-      const c = document.createElement('canvas').getContext('2d'); c.font = 'bold 43px sans-serif'
-      return c.measureText('Unbelievable incredible extraordinary championship performance').width / (720 - 100)
+    const layout = await page.evaluate(() => {
+      const ctx = document.createElement('canvas').getContext('2d'), max = 720 - 100
+      const r = captionLayout(ctx, 'Unbelievable incredible extraordinary championship performance', max)
+      ctx.font = r.font
+      return { size: r.size, lines: r.lines, widest: Math.max(...r.lines.map(l => ctx.measureText(l).width)) / max }
     })
-    // >1.4 means fillText squeezes glyphs horizontally to less than ~70% width.
-    expect(widthRatio, 'horizontal squeeze factor in export').toBeLessThan(1.4)
+    expect(layout.lines.length).toBeLessThanOrEqual(2)
+    expect(layout.size, 'font size stays legible').toBeGreaterThanOrEqual(28)
+    expect(layout.widest, 'no horizontal squeeze').toBeLessThanOrEqual(1)
   })
 
   test('caption edits are autosaved with the project', async ({ page }) => {

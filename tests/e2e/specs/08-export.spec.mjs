@@ -18,12 +18,13 @@ test.describe('export', () => {
         expect(p.headerDuration).toBeGreaterThan(2.7); expect(p.headerDuration).toBeLessThan(3.6)
         expect(p.decoded, 'video track should cover the clip').toBeGreaterThan(2.4)
         await expect(page.locator('#result')).toHaveAttribute('download', `gameplay-11s.${type.split('/')[1]}`)
+        expect(type, 'MP4 when the browser can record it (QA-02)').toBe('video/mp4')
       })
     }
   }
 
   for (const scene of ['top', 'inset']) {
-    // QA-03. Environment-dependent (2-core, no GPU: ~72% coverage). Excluded from `npm test`; run with `npm run test:perf`.
+    // QA-03 regression guard. Hardware dependent, so excluded from `npm test`; run with `npm run test:perf`.
     test(`@perf facecam layout "${scene}" keeps the video track as long as the audio`, async ({ page }, info) => {
       await openVideo(page, 'gameplay.webm')
       await showPanel(page, 'layouts'); await page.locator('#scene').selectOption(scene)
@@ -78,18 +79,16 @@ test.describe('export', () => {
   })
 
   test('silent source: the user is told the clip has no audio', async ({ page }, info) => {
-    test.fail(true, 'QA-06: "without audio" warning is replaced by "Saved in Exports" within milliseconds. See docs/QA_REPORT.md')
     await openVideo(page, 'silent.webm')
     await setDuration(page, 2)
     const r = await exportClip(page, info, 'silent')
     expect(r.notes).toContain('Export complete without audio. No audio track was captured.')
     await page.waitForTimeout(300)
     // The final, visible status must still carry the warning.
-    await expect(page.locator('#note')).toContainText('without audio')
+    await expect(page.locator('#note')).toHaveText('Saved in Exports on this device. No audio track was captured.')
   })
 
   test('prefers MP4 output when the browser can record it', async ({ page }, info) => {
-    test.fail(true, 'QA-02: export picks WebM even when MP4 recording is supported. See docs/QA_REPORT.md')
     // TikTok/Reels/Shorts and iOS Photos handle MP4/H.264 far better than WebM/VP8.
     await openVideo(page, 'gameplay.webm')
     const mp4 = await page.evaluate(() => MediaRecorder.isTypeSupported('video/mp4') || MediaRecorder.isTypeSupported('video/mp4;codecs=avc1,mp4a.40.2'))

@@ -8,6 +8,15 @@
 
 Confidence tags: **[Certain]** reproduced by a test here · **[Likely]** strong inference · **[Guessing]** needs checking.
 
+## Status (branch `fix/export-and-data-qa`, PR #2)
+All eleven findings have a fix on `fix/export-and-data-qa`; the matching tests now assert the fixed behaviour (no `test.fail` left).
+- QA-01: Web Audio fallback when `captureStream` is missing. Verified in Chrome with the API removed; **real Safari/Firefox still unverified**.
+- QA-02: MP4 first. Chrome 158 now exports `video/mp4` (H.264/AAC); Firefox will fall back to WebM.
+- QA-03: export frame is copied to the preview instead of composing twice. `@perf` 6/6 green here (was 0/2).
+- QA-04: IndexedDB v2 adds a `sources` store; projects and cuts reference one copy. v1 rows with inline files still load.
+- QA-05: pending autosave flushed on `beforeunload`, `pagehide` and hidden visibility. No unload prompt any more unless an export is running.
+- QA-06 to QA-11: see the commit message of the fix commit.
+
 ## Summary
 
 | ID | Severity | Area | Finding |

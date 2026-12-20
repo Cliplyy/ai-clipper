@@ -52,11 +52,11 @@ for (const [name, viewport, mobile] of viewports) {
     })
 
     test('touch targets are at least 24×24 px (WCAG 2.5.8)', async ({ page }, info) => {
-      test.fail(true, 'QA-11: undo/redo (17×22), trim grips (14 px wide), Auto checkbox (13×13) are below 24 px. See docs/QA_REPORT.md')
       await openVideo(page, 'gameplay.webm')
+      // A checkbox inside its <label> counts the label as the target (WCAG 2.5.8).
       const small = await page.evaluate(() => [...document.querySelectorAll('#modal button, #modal select, #modal input:not([type=hidden])')]
         .filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden')
-        .map(e => { const r = e.getBoundingClientRect(); return { id: e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height) } })
+        .map(e => { const r = (e.type === 'checkbox' && e.closest('label') || e).getBoundingClientRect(); return { id: e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height) } })
         .filter(r => r.w > 0 && (r.w < 24 || r.h < 24)))
       info.annotations.push({ type: 'measurement', description: JSON.stringify(small) })
       expect(small).toEqual([])
