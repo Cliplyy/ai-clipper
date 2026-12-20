@@ -101,13 +101,27 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 <div class=bar><select id=mode aria-label="Highlight method"><option value="">Audio peaks</option><option value="motion">Scene changes</option><option value="english">AI · English</option><option value="norwegian">AI · Norwegian</option></select><button id=scan class=primary>✦ Find highlights</button><button id=cancelScan hidden>Cancel</button></div>
 <progress id=scanProgress aria-label="Analyzed video" max=1 value=0 hidden style="width:100%;accent-color:#ba9aff"></progress><div id=scanMsg role=status></div><div id=choices></div>
 </div>
-<div id=viewer><div id=spec></div><div id=framebox><div id=stage><video id=v playsinline controls></video><div id=sub style="position:absolute;bottom:19%;left:10%;width:80%;pointer-events:none;text-align:center;font-weight:bold;text-shadow:0 1px 4px black"></div></div></div>
+<div id=viewer><div id=spec></div><div id=framebox><div id=stage><video id=v playsinline controls></video><canvas hidden id=mix></canvas><div id=sub style="position:absolute;bottom:19%;left:10%;width:80%;pointer-events:none;text-align:center;font-weight:bold;text-shadow:0 1px 4px black"></div></div></div>
 <div id=transport><button id=preview class=outline>Preview</button><output id=position></output><select id=aspect aria-label="Output format"><option value=vertical>9:16</option><option value=square>1:1</option><option value=wide>16:9</option></select><button id=undo disabled aria-label="Undo trim or framing">↶</button><button id=redo disabled aria-label="Redo trim or framing">↷</button><button id=pin>Save cut</button></div></div>
 <div id=tools>
 <div id=steps role=group aria-label="Studio tools">
-<button data-panel=picker>Highlights</button><button data-panel=trim>Trim & crop</button><button data-panel=captions>Captions</button>
+<button data-panel=picker>Highlights</button><button data-panel=trim>Trim & crop</button><button data-panel=layouts>Layout</button><button data-panel=captions>Captions</button>
 </div>
 <div id=panes>
+<div id=layouts hidden>
+<label for=scene>Video layout</label>
+<select id=scene><option value=fill>Fill frame</option><option value=fit>Fit full recording</option><option value=top>Facecam above gameplay</option><option value=bottom>Facecam below gameplay</option><option value=inset>Corner facecam</option></select>
+<div id=camOptions hidden>
+<p>Drag over the camera in your original recording. Drag again to replace the selection.</p>
+<canvas id=sourceMap aria-label="Draw a rectangle around your facecam"></canvas>
+<div class=bar><button id=camLeft>Top left</button><button id=camRight>Top right</button><button id=camLow>Bottom left</button></div>
+<label for=camSize>Camera size <output id=sizeLabel></output></label><input type=range id=camSize min=15 max=48 value=30>
+<label for=camCorner>Overlay position</label>
+<select id=camCorner><option value=tr>Top right</option><option value=tl>Top left</option><option value=br>Bottom right</option><option value=bl>Bottom left</option></select>
+<label><input type=checkbox id=fullGame> Keep entire game visible</label>
+</div>
+<div class=bar><button id=saveLayout>Save preset</button><button id=loadLayout>Apply preset</button></div><small id=presetNote role=status>One preset per browser, including format and crop.</small>
+</div>
 <div id=trim hidden>
 <div class=bar><label for=seconds>Duration in seconds</label><input id=seconds type=number min=1 max=60 step=1 value=15></div>
 <div class=bar><button id=cursor>Set start here</button><button id=markEnd>Set end here</button></div>
@@ -294,6 +308,16 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 #modal #libTitle{font-size:23px}
 #modal #timeline{padding-inline:12px}
 }
+#stage #mix{position:absolute;inset:0;z-index:1;pointer-events:auto;cursor:pointer;width:100%;height:100%}
+#stage #sub{z-index:2}
+#layouts select{display:block;width:100%;margin:8px 0 16px}
+#layouts label{display:block;margin-top:12px}
+#layouts p{font-size:13px;margin:12px 0}
+#layouts #sourceMap{position:static;display:block;pointer-events:auto;touch-action:none;cursor:crosshair;z-index:auto;width:auto;max-width:100%;height:auto;max-height:230px;margin:auto}
+#modal #layouts button{background:#302c40;padding:8px;font-size:12px}
+#modal #layouts .bar{gap:5px}
+#modal #steps button{min-width:0;font-size:12px}
+@media(max-width:420px){#modal #steps button{font-size:10px}}
 </style>
 <script>
 const $=s=>document.getElementById(s),v=$('v'),seek=$('seek'),out=$('result'),note=$('note'),save=$('save'),preview=$('preview'),modal=$('modal'),drop=$('drop'),len=$('len')
@@ -318,7 +342,7 @@ $('demo').onclick=async()=>{
 }
 const compact=matchMedia('(max-width: 920px)')
 compact.onchange=()=>panel(compact.matches?'picker':$('captions').hidden?'trim':'captions')
-function panel(id){
+function panel(id){if(id==='layouts')requestAnimationFrame(paintLayout);
  if(compact.matches)$('panes').prepend($('picker'))
  else $('editor').prepend($('picker'))
  if(!compact.matches&&id==='picker')id='trim'
@@ -350,7 +374,7 @@ $('seconds').onchange=()=>trimTo(+$('seconds').value)
 $('markEnd').onclick=()=>trimTo(Math.round(v.currentTime-Number(seek.value)))
 v.addEventListener('play',()=>preview.textContent='Pause')
 v.addEventListener('pause',()=>preview.textContent='Preview')
-function openFile(f,row){if(!f||busy)return;release();clearCards();preview.disabled=true;dirty=false;previous=null;undoStack=[];redoStack=[];$('aspect').value=row?.aspect||'vertical';$('burn').checked=row?.burn??true;ratio();panel('picker');resetScan();document.querySelectorAll('#grid video').forEach(x=>x.pause());if(row)row.saved=true;current=row||{id:crypto.randomUUID(),name:f.name,file:f,kind:'project',start:0,length:'15'};change();$('store').disabled=true;$('editor').hidden=false;$('heading').textContent='Clip studio';$('filename').textContent=f.name;$('spec').textContent='';crop.value=row?.crop??50;frame();$('scan').disabled=seek.disabled=true;note.textContent='Loading…';save.disabled=preview.disabled=true;seek.value=0;$('time').textContent='0s';if(src)URL.revokeObjectURL(src);v.src=src=URL.createObjectURL(f);history.pushState({},'', '/studio#edit');route()}
+function openFile(f,row){if(!f||busy)return;release();clearCards();preview.disabled=true;dirty=false;previous=null;undoStack=[];redoStack=[];$('aspect').value=row?.aspect||'vertical';$('burn').checked=row?.burn??true;ratio();panel('picker');resetScan();document.querySelectorAll('#grid video').forEach(x=>x.pause());if(row)row.saved=true;current=row||{id:crypto.randomUUID(),name:f.name,file:f,kind:'project',start:0,length:'15'};change();$('store').disabled=true;$('editor').hidden=false;$('heading').textContent='Clip studio';$('filename').textContent=f.name;$('spec').textContent='';crop.value=row?.crop??50;restoreLayout(row?.layout);frame();$('scan').disabled=seek.disabled=true;note.textContent='Loading…';save.disabled=preview.disabled=true;seek.value=0;$('time').textContent='0s';if(src)URL.revokeObjectURL(src);v.src=src=URL.createObjectURL(f);history.pushState({},'', '/studio#edit');route()}
 $('pick').onchange=e=>{openFile(e.target.files[0]);e.target.value=''}
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');openFile(e.dataTransfer.files[0])}
 v.onerror=()=>{cancelScan();$('scan').disabled=save.disabled=preview.disabled=true;scanMsg.textContent='Unsupported source';note.textContent='Cannot read this video. Try an H.264 MP4.'}
@@ -379,7 +403,7 @@ function stop(){end=0;v.pause();if(rec?.state==='recording')rec.stop()}
 v.ontimeupdate=()=>{if(end&&v.currentTime>=end)stop()};v.onended=stop
 preview.onclick=()=>{if(!v.paused){stop();return}v.currentTime=+seek.value;end=+seek.value + +len.value;v.play().catch(()=>note.textContent='Playback failed. Try an MP4 with H.264 video.')}
 v.onplay=()=>preview.textContent='Pause';v.onpause=()=>preview.textContent='Preview'
-function lock(b){if(b&&current?.saved&&dirty)persist();$('aspect').disabled=$('pin').disabled=$('burn').disabled=b;if(b)cancelScan();busy=b;$('autoLen').disabled=b;for(const box of document.querySelectorAll("#lines textarea"))box.disabled=b;v.controls=!b;for(let el of [$('playhead'),$('seconds'),$('markEnd'),save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('genre'),$('lead'),$('mode'),$('store')])el.disabled=b}
+function lock(b){for(const control of $('layouts').querySelectorAll('button,select,input'))control.disabled=b;if(b&&current?.saved&&dirty)persist();$('aspect').disabled=$('pin').disabled=$('burn').disabled=b;if(b)cancelScan();busy=b;$('autoLen').disabled=b;for(const box of document.querySelectorAll("#lines textarea"))box.disabled=b;v.controls=!b;for(let el of [$('playhead'),$('seconds'),$('markEnd'),save,preview,seek,len,crop,$('minus'),$('plus'),$('center'),$('cursor'),$('close'),$('scan'),$('genre'),$('lead'),$('mode'),$('store')])el.disabled=b}
 save.onclick=async()=>{
  if(busy||preview.disabled)return
  change();lock(true);v.pause();end=0
@@ -387,7 +411,7 @@ save.onclick=async()=>{
  let stream,original,writer,finished=false,raf,timeout,check
  const chunks=[]
  const c=document.createElement('canvas');;[c.width,c.height]=dimensions()
- const ctx=c.getContext('2d'),k=Math.max(c.width/v.videoWidth,c.height/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k
+ const ctx=c.getContext('2d')
  function cleanup(message){
  if(finished)return
  finished=true;clearTimeout(timeout);clearInterval(check);cancelAnimationFrame(raf)
@@ -406,12 +430,13 @@ save.onclick=async()=>{
  if(finished)return
  const cues=$('burn').checked?captionCues(analysis?.words||[],start,until):[]
  const draw=()=>{
- ctx.drawImage(v,(c.width-w)*Number(crop.value)/100,(c.height-h)/2,w,h)
+ compose(ctx,c.width,c.height)
  const cue=cues.find(x=>v.currentTime>=x.from&&v.currentTime<x.to)
  if(!cue)return
  ctx.save();ctx.font='bold 43px sans-serif';ctx.textAlign='center'
- ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(32,c.height*.74,c.width-64,78)
- ctx.fillStyle='white';ctx.fillText(cue.text,c.width/2,c.height*.74+54,c.width-100);ctx.restore()
+ const captionY=Math.min(c.height*.74,c.height*(1-bottomSpace())-78)
+ ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(32,captionY,c.width-64,78)
+ ctx.fillStyle='white';ctx.fillText(cue.text,c.width/2,captionY+54,c.width-100);ctx.restore()
  }
  draw();stream=c.captureStream(30);original=v.captureStream()
  original.getAudioTracks().forEach(t=>stream.addTrack(t))
@@ -513,7 +538,7 @@ async function library(){
 }
 $('libSearch').oninput=library;$('libSort').onchange=library
 function snapshot(){
- return {...current,crop:+crop.value,start:+seek.value,length:len.value,words:structuredClone(analysis?.words||[]),highlights:picksForSave(),aspect:$('aspect').value,burn:$('burn').checked,updated:Date.now()}
+ return {...current,layout:layoutState(),crop:+crop.value,start:+seek.value,length:len.value,words:structuredClone(analysis?.words||[]),highlights:picksForSave(),aspect:$('aspect').value,burn:$('burn').checked,updated:Date.now()}
 }
 let revisionSave=0
 async function persist(cut=false){
@@ -1048,7 +1073,7 @@ $('findText').oninput=renderLines
 $('autoLen').onchange=()=>{setLength(15);change();if(analysis&&!analysis.saved)showPicks();times()}
 len.onchange=()=>{$('autoLen').checked=false;change();if(!busy){times();change();if(analysis)showPicks()}}
 const crop=$('crop'),meter=$('meter')
-function frame(){v.style.objectPosition=crop.value+'% 50%'}
+function frame(){paintLayout();v.style.objectPosition=crop.value+'% 50%'}
 function zoomTrack(){
  const view=$('viewport'),track=$('track')
  const on=$('zoom').getAttribute('aria-pressed')==='true'
@@ -1114,9 +1139,9 @@ function ratio(){
  $('stage').style.aspectRatio=w+'/'+h
  $('stage').style.height='min(100cqh,'+100*h/w+'cqw)'
 }
-$('aspect').onchange=()=>{ratio();change()}
+$('aspect').onchange=()=>{ratio();paintLayout();change()}
 let undoStack=[],redoStack=[],previous=null,editing=false
-function editState(){return [seek.value,len.value,crop.value,$('aspect').value,$('burn').checked]}
+function editState(){return [seek.value,len.value,crop.value,$('aspect').value,$('burn').checked,layoutState()]}
 function remember(){
  if(!current||busy||preview.disabled||editing)return
  const next=editState()
@@ -1127,7 +1152,7 @@ function remember(){
 function historyStep(from,to){
  if(!from.length||busy||editing)return
  to.push(editState())
- const [a,b,c,d,e]=from.pop()
+ const [a,b,c,d,e,layout]=from.pop();restoreLayout(layout)
  editing=true;seek.value=a;setLength(+b);crop.value=c;$('aspect').value=d;$('burn').checked=e
  ratio();frame();seek.oninput();subtitles();editing=false;previous=null;remember()
 }
@@ -1176,6 +1201,101 @@ function covers(){
  c.width=160;c.height=90;c.getContext('2d').drawImage(frame,0,0);btn.prepend(c)
  })
 }
+let camera=[0,0,.25,.25],drawing=null
+const sourceMap=$('sourceMap'),mix=$('mix')
+function layoutState(){return JSON.stringify([$('scene').value,camera,$('camSize').value,$('camCorner').value,$('fullGame').checked])}
+function restoreLayout(raw){
+ const [scene,box,size,corner,fit]=raw?JSON.parse(raw):['fill',[0,0,.25,.25],30,'tr',false]
+ $('scene').value=scene;camera=box;$('camSize').value=size;$('camCorner').value=corner;$('fullGame').checked=fit
+ updateLayout()
+}
+function bottomSpace(){
+ if($('scene').value==='bottom')return +$('camSize').value/100+.035
+ if($('scene').value==='inset'&&$('camCorner').value.startsWith('b')&&v.videoWidth){
+ const [w,h]=dimensions()
+ return Math.min(.5,w/h*+$('camSize').value/100*camera[3]*v.videoHeight/(camera[2]*v.videoWidth))+.06
+ }
+ return 0
+}
+function updateLayout(){
+ const mode=$('scene').value
+ $('camOptions').hidden=['fill','fit'].includes(mode)
+ $('camCorner').hidden=$('camCorner').previousElementSibling.hidden=mode!=='inset'
+ $('sizeLabel').textContent=$('camSize').value+'%'
+ mix.hidden=mode==='fill'
+ paintLayout()
+}
+function compose(ctx,W,H){
+ const sw=v.videoWidth,sh=v.videoHeight,mode=$('scene').value
+ const full=[0,0,sw,sh]
+ function place([x,y,w,h],X,Y,A,B,fit=false,pan=.5){
+ const factor=(fit?Math.min:Math.max)(A/w,B/h)
+ ctx.save();ctx.beginPath();ctx.rect(X,Y,A,B);ctx.clip()
+ ctx.drawImage(v,x,y,w,h,X+(A-w*factor)*(fit ? .5 : pan),Y+(B-h*factor)/2,w*factor,h*factor)
+ ctx.restore()
+ }
+ ctx.fillStyle='#0b0c11';ctx.fillRect(0,0,W,H)
+ const size=+$('camSize').value/100
+ const strip=mode==='top'||mode==='bottom'?Math.round(size*H):0
+ place(full,0,mode==='top'?strip:0,W,H-strip,mode==='fit'||(mode!=='fill'&&$('fullGame').checked),+crop.value/100)
+ if(mode==='fill'||mode==='fit')return
+ const [x,y,w,h]=camera,cam=[x*sw,y*sh,w*sw,h*sh]
+ if(strip)place(cam,0,mode==='top'?0:H-strip,W,strip)
+ else{
+ const corner=$('camCorner').value,scale=Math.min(W*size/cam[2],H*.5/cam[3]),a=cam[2]*scale,b=cam[3]*scale,p=.025*Math.min(W,H)
+ place(cam,corner[1]==='l'?p:W-p-a,corner[0]==='t'?p:H-p-b,a,b)
+ }
+}
+function paintLayout(){
+ if(!current||v.readyState<2||!v.videoWidth)return
+ $('sub').style.bottom=Math.max(19,bottomSpace()*100)+'%'
+ if(!mix.hidden){
+ const [W,H]=dimensions()
+ if(mix.width!==W){mix.width=W}if(mix.height!==H)mix.height=H
+ compose(mix.getContext('2d'),W,H)
+ }
+ if($('layouts').hidden||$('camOptions').hidden)return
+ const W=480,H=Math.round(W*v.videoHeight/v.videoWidth)
+ if(sourceMap.width!==W||sourceMap.height!==H){sourceMap.width=W;sourceMap.height=H}
+ const ctx=sourceMap.getContext('2d'),[x,y,w,h]=camera
+ ctx.drawImage(v,0,0,W,H)
+ ctx.fillStyle='#0009';ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(x*W,y*H,w*W,h*H);ctx.fill('evenodd')
+ ctx.strokeStyle='#c0ff80';ctx.lineWidth=4;ctx.strokeRect(x*W,y*H,w*W,h*H)
+}
+function refreshed(){updateLayout();change()}
+for(const id of ['scene','camCorner','fullGame'])$(id).onchange=refreshed
+$('camSize').oninput=updateLayout;$('camSize').onchange=refreshed
+for(const [id,x,y] of [['camLeft',0,0],['camRight',.75,0],['camLow',0,.75]])$(id).onclick=()=>{camera=[x,y,.25,.25];refreshed()}
+function point(e){
+ const r=sourceMap.getBoundingClientRect(),limit=n=>Math.min(1,Math.max(0,n))
+ return [limit((e.clientX-r.left)/r.width),limit((e.clientY-r.top)/r.height)]
+}
+sourceMap.onpointerdown=e=>{if(busy||drawing)return;v.pause();sourceMap.setPointerCapture(e.pointerId);drawing=point(e)}
+sourceMap.onpointermove=e=>{
+ if(!drawing||busy)return
+ const [a,b]=drawing,[x,y]=point(e)
+ if(Math.abs(x-a)<.02||Math.abs(y-b)<.02)return
+ camera=[Math.min(x,a),Math.min(y,b),Math.abs(x-a),Math.abs(y-b)]
+ paintLayout()
+}
+sourceMap.onlostpointercapture=()=>{drawing=null;refreshed()}
+$('saveLayout').onclick=()=>{
+ try{localStorage.setItem('cliply-layout',JSON.stringify([layoutState(),$('aspect').value,crop.value]));$('presetNote').textContent='Preset saved on this device.'}catch{$('presetNote').textContent='Browser storage unavailable.'}
+}
+$('loadLayout').onclick=()=>{
+ try{const [state,aspect,pos]=JSON.parse(localStorage.getItem('cliply-layout'))
+ $('aspect').value=aspect;crop.value=pos;restoreLayout(state);ratio();frame();change();$('presetNote').textContent='Preset applied. Check your camera selection.'}
+ catch{$('presetNote').textContent='Save a preset first.'}
+}
+for(const type of ['loadeddata','seeked','pause'])v.addEventListener(type,paintLayout)
+let layoutRAF
+v.addEventListener('play',()=>{
+ cancelAnimationFrame(layoutRAF)
+ function loop(){if(v.paused||!current)return;if(!mix.hidden)paintLayout();layoutRAF=requestAnimationFrame(loop)}
+ loop()
+})
+mix.onclick=()=>{if(!busy)preview.click()}
+
 </script></html>
 
 
