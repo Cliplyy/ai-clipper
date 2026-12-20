@@ -116,7 +116,7 @@ test.describe('reopen', () => {
     await showPanel(page, 'captions')
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#exportEdit').click()])
     const json = await download.path()
-    await page.goto('/#dashboard')
+    await page.goto('/studio')
     await page.setInputFiles('#editFile', json)
     await page.setInputFiles('#source', media('gameplay.webm'))
     await expect(page.locator('#note')).toContainText('Export runs in real time')
