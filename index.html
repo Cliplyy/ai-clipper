@@ -13,7 +13,7 @@ main{padding-top:44px!important;text-align:center;position:relative;isolation:is
 <div id=drop><div class=inside><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#bb86ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 35H11a9 9 0 0 1 0-18 13 13 0 0 1 25 0 9 9 0 0 1 1 18h-3M24 40V20m-7 7 7-7 7 7"/></svg><strong>Drop a video here</strong><div class=row><button class=primary onclick="pick.click()">Choose video &nbsp; →</button><button id=demo class=outline>▶ Try demo</button></div><small id=demoInfo role=status>MP4 · MOV · WebM &nbsp;·&nbsp; No account needed</small></div></div>
 <input type=file id=pick accept="video/*" hidden><footer>✓ No upload &nbsp; ✓ No watermark &nbsp; ✓ Up to 1080p</footer></main>
 <section id=features><h2>Everything a clip needs</h2><div class=grid3><article><b>Finds the moments</b><p>Audio peaks, scene changes and spoken reactions like “no way” or “clutch” point to the parts worth posting.</p></article><article><b>Facecam layouts</b><p>Camera on top, below or in a corner. Draw around your camera once and save it as a preset.</p></article><article><b>Captions that pop</b><p>Auto captions in English or Norwegian with four styles, including word-by-word highlight.</p></article><article><b>Made for Shorts</b><p>9:16, 1:1 and 16:9, with a guide that shows where TikTok, Reels and Shorts cover the video.</p></article><article><b>Private by design</b><p>Analysis and export run on your computer. Long recordings never leave your device.</p></article><article><b>Free 1080p, no watermark</b><p>Export MP4 in 720p or 1080p. Projects and clips stay in this browser until you delete them.</p></article></div></section>
-<section id=how><h2>How it works</h2><div class=row><article><b>1. Add a recording</b><p>Drop a video or open the 54-second demo. Highlights are found automatically.</p></article><article><b>2. Pick and polish</b><p>Play a suggestion, adjust the cut, choose a layout and a caption style.</p></article><article><b>3. Export and post</b><p>Export runs in real time. Keep the tab open, then download your clip.</p></article></div></section>
+<section id=how><h2>How it works</h2><div class=row><article><b>1. Add a recording</b><p>Drop a video or open the 54-second demo. Highlights are found automatically.</p></article><article><b>2. Pick and polish</b><p>Play a suggestion, adjust the cut, choose a layout and a caption style.</p></article><article><b>3. Export and post</b><p>Export an MP4 in seconds, then download it or find it later under Exports.</p></article></div></section>
 <section id=faq><h2>Questions</h2>
 <details><summary>Is my video uploaded?</summary><p>No. Cliply decodes, analyses and exports the video inside your browser. Only optional AI captions download a speech model once.</p></details>
 <details><summary>Which browsers work best?</summary><p>A recent Chrome or Edge on a computer. Other browsers can open the studio, but export support varies.</p></details>
@@ -412,7 +412,7 @@ function thumbnails(){
  }
  vid.src=src
 }
-v.onloadedmetadata=()=>{if(!current)return;if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration<=0){v.onerror();return} thumbnails();$('scan').disabled=seek.disabled=false;$('spec').textContent=clock(v.duration)+' · '+v.videoWidth+' × '+v.videoHeight;seek.max=Math.max(0,v.duration-.2);seek.value=current.start;v.currentTime=current.start;setLength(+current.length);$('autoLen').checked=!current.highlights?.length;if(current.highlights?.length||current.words?.length){analysis={saved:true,stored:current.highlights||[],words:structuredClone(current.words||[]),warning:''};showPicks(false)}$('time').textContent=seek.value+'s';$('store').disabled=false;save.disabled=preview.disabled=false;times();remember();note.textContent='Export runs in real time. Keep this tab visible.'
+v.onloadedmetadata=()=>{if(!current)return;if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration<=0){v.onerror();return} thumbnails();$('scan').disabled=seek.disabled=false;$('spec').textContent=clock(v.duration)+' · '+v.videoWidth+' × '+v.videoHeight;seek.max=Math.max(0,v.duration-.2);seek.value=current.start;v.currentTime=current.start;setLength(+current.length);$('autoLen').checked=!current.highlights?.length;if(current.highlights?.length||current.words?.length){analysis={saved:true,stored:current.highlights||[],words:structuredClone(current.words||[]),warning:''};showPicks(false)}$('time').textContent=seek.value+'s';$('store').disabled=false;save.disabled=preview.disabled=false;times();remember();note.textContent='Ready to export. Pick a highlight or set your cut.'
  if(!analysis&&!current.demo)setTimeout(()=>{if(current&&!analysis&&!busy&&!$('scan').disabled){keepCut=true;$('scan').click()}},0)}
 seek.oninput=()=>{change();v.pause();end=0;v.currentTime=+seek.value;times();for(const b of choices.children)b.classList.remove('chosen')}
 function leaveStudio(){$('zoom').setAttribute('aria-pressed','false');$('zoom').textContent='＋ Zoom to cut';$('track').style.width='100%';if(dirty&&current?.saved&&!busy)persist();clearTimeout(autoTimer);dirty=false;probeStrip?.removeAttribute('src');$('film').replaceChildren();resetScan();v.pause();end=0;clearLink();if(src)URL.revokeObjectURL(src);src=null;current=artifact=null}
@@ -435,6 +435,63 @@ function exportAudio(){
  const known=v.audioTracks?v.audioTracks.length>0:typeof v.mozHasAudio==='boolean'?v.mozHasAudio:true
  return {stream:dest.stream,dest,silent:!known}
 }
+const MEDIABUNNY='https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs'
+// Faster-than-real-time export: decode frames with WebCodecs, compose them, encode H.264/AAC to MP4.
+// Works while the tab is hidden. Returns null when the browser cannot encode, so the caller falls back
+// to the real-time MediaRecorder path.
+async function fastExport({start,until,W,H,capStyle,cues,cancelled,progress}){
+ if(!window.VideoEncoder||!window.VideoDecoder)return null
+ const MB=await import(MEDIABUNNY)
+ if(!await MB.canEncodeVideo('avc',{width:W,height:H}))return null
+ const input=new MB.Input({source:new MB.BlobSource(current.file),formats:MB.ALL_FORMATS})
+ try{
+  const video=await input.getPrimaryVideoTrack()
+  if(!video||!await video.canDecode())return null
+  const track=await input.getPrimaryAudioTrack()
+  const hasAudio=!!track&&await track.canDecode()
+  // AAC where the platform has an encoder (Windows, macOS); Opus otherwise. Never drop sound silently:
+  // with no audio encoder at all, fall back to the real-time recorder, which keeps the sound.
+  const audioCodec=!hasAudio?null:await MB.canEncodeAudio('aac')?'aac':await MB.canEncodeAudio('opus')?'opus':null
+  if(hasAudio&&!audioCodec)return null
+  const withAudio=!!audioCodec
+  const origin=Math.max(0,await input.getFirstTimestamp())
+  const c=document.createElement('canvas');c.width=W;c.height=H
+  const ctx=c.getContext('2d')
+  const output=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()})
+  const videoSource=new MB.CanvasSource(c,{codec:'avc',bitrate:MB.QUALITY_HIGH})
+  output.addVideoTrack(videoSource,{frameRate:30})
+  let audioSource
+  if(withAudio){audioSource=new MB.AudioBufferSource({codec:audioCodec,bitrate:160000});output.addAudioTrack(audioSource)}
+  await output.start()
+  const fps=30,frames=Math.max(1,Math.round((until-start)*fps))
+  const sink=new MB.CanvasSink(video,{poolSize:2})
+  const times=Array.from({length:frames},(_,i)=>origin+start+i/fps)
+  let i=0,last=null
+  for await(const frame of sink.canvasesAtTimestamps(times)){
+   if(cancelled()){await output.cancel();return {cancelled:true}}
+   const t=start+i/fps
+   if(frame)last=frame.canvas
+   if(last){compose(ctx,W,H,last);const cue=cues.find(x=>t>=x.from&&t<x.to);if(cue)drawCaption(ctx,cue,t,W,H,capStyle)}
+   await videoSource.add(i/fps,1/fps)
+   progress((++i/frames)*(withAudio?.85:.97))
+  }
+  if(withAudio){
+   const sink=new MB.AudioBufferSink(track)
+   for await(const {buffer,timestamp} of sink.buffers(origin+start,origin+until)){
+    if(cancelled()){await output.cancel();return {cancelled:true}}
+    // Trim the first and last buffer to the cut so audio stays in sync with the frames.
+    const rate=buffer.sampleRate,from=Math.max(0,Math.round((origin+start-timestamp)*rate)),to=Math.min(buffer.length,Math.round((origin+until-timestamp)*rate))
+    if(to<=from)continue
+    const part=new AudioBuffer({length:to-from,numberOfChannels:buffer.numberOfChannels,sampleRate:rate})
+    for(let ch=0;ch<buffer.numberOfChannels;ch++)part.copyToChannel(buffer.getChannelData(ch).subarray(from,to),ch)
+    await audioSource.add(part)
+   }
+  }
+  progress(.99)
+  await output.finalize()
+  return {blob:new Blob([output.target.buffer],{type:'video/mp4'}),audio:withAudio}
+ }finally{input.dispose()}
+}
 save.onclick=async()=>{
  if(busy||preview.disabled)return
  change();lock(true);v.pause();end=0
@@ -453,15 +510,31 @@ save.onclick=async()=>{
  if(audioOut?.dest)try{audioGraph.source.disconnect(audioOut.dest)}catch{}
  lock(false);meter.hidden=true;$('abort').hidden=true;note.textContent=message
  }
+ function deliver(blob,type,audio){
+ cleanup(audio?'Export complete. Download or save your clip.':'Export complete without audio. No audio track was captured.')
+ artifact={id:crypto.randomUUID(),kind:'clip',file:blob,name:current.name.replace(/\.[^.]+$/,'')+'-'+start+'s.'+type.split('/')[1]}
+ out.href=URL.createObjectURL(blob);out.download=artifact.name;out.textContent='↓ Download clip · '+type.split('/')[1].toUpperCase()
+ artifact.updated=Date.now()
+ const resultFile=artifact
+ storage('readwrite',s=>s.put(resultFile)).then(()=>{if(artifact===resultFile)note.textContent=audio?'Saved in Exports on this device.':'Saved in Exports on this device. No audio track was captured.'}).catch(()=>{if(artifact===resultFile)note.textContent='Could not save locally. Download your file now.'})
+ }
  $('abort').hidden=false;$('abort').onclick=()=>cleanup('Export cancelled. You can adjust the clip and try again.')
  meter.hidden=false;meter.value=0;note.textContent='Preparing video…'
+ const cues=$('burn').checked?captionCues(analysis?.words||[],start,until):[]
+ // Fast path first; fall back to real-time recording if this browser cannot encode.
+ try{
+  const result=await fastExport({start,until,W:c.width,H:c.height,capStyle,cues,cancelled:()=>finished,
+   progress:p=>{if(finished)return;meter.value=p;note.textContent='Exporting · '+Math.round(p*100)+'%'}})
+  if(finished||result?.cancelled)return
+  if(result?.blob?.size)return deliver(result.blob,'video/mp4',result.audio)
+ }catch(e){if(finished)return;console.warn('Fast export unavailable, recording in real time',e)}
+ meter.value=0
  timeout=setTimeout(()=>cleanup('Playback stalled. Keep this tab visible and try again.'),(until-start+20)*1000)
  try{
  if(!window.MediaRecorder||!c.captureStream)throw Error()
  v.currentTime=start
  if(v.seeking)await new Promise(r=>v.addEventListener('seeked',r,{once:true}))
  if(finished)return
- const cues=$('burn').checked?captionCues(analysis?.words||[],start,until):[]
  const draw=()=>{
  compose(ctx,c.width,c.height)
  if(!mix.hidden&&mix.width)mix.getContext('2d').drawImage(c,0,0,mix.width,mix.height)
@@ -483,13 +556,7 @@ save.onclick=async()=>{
  if(finished)return
  const type=writer.mimeType.split(';')[0],blob=new Blob(chunks,{type})
  if(!blob.size)return cleanup('No video recorded. Try another file.')
- const audio=stream.getAudioTracks().length
- cleanup(audio?'Export complete. Download or save your clip.':'Export complete without audio. No audio track was captured.')
- artifact={id:crypto.randomUUID(),kind:'clip',file:blob,name:current.name.replace(/\.[^.]+$/,'')+'-'+start+'s.'+type.split('/')[1]}
- out.href=URL.createObjectURL(blob);out.download=artifact.name;out.textContent='↓ Download clip · '+type.split('/')[1].toUpperCase()
- artifact.updated=Date.now()
- const resultFile=artifact
- storage('readwrite',s=>s.put(resultFile)).then(()=>{if(artifact===resultFile)note.textContent=audio?'Saved in Exports on this device.':'Saved in Exports on this device. No audio track was captured.'}).catch(()=>{if(artifact===resultFile)note.textContent='Could not save locally. Download your file now.'})
+ deliver(blob,type,stream.getAudioTracks().length)
  }
  v.playbackRate=1;end=until;writer.start()
  const paint=()=>{if(finished||writer.state!=='recording')return;draw();raf=requestAnimationFrame(paint)}
@@ -642,7 +709,7 @@ window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnV
 window.addEventListener('pagehide',flushSave)
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSave()})
 
-function change(){queueSave();remember();if(current&&!busy&&!preview.disabled)note.textContent='Export runs in real time.';artifact=null;clearLink();$('store').textContent='Save project'}
+function change(){queueSave();remember();if(current&&!busy&&!preview.disabled)note.textContent='Ready to export.';artifact=null;clearLink();$('store').textContent='Save project'}
 len.onchange=change
 function el(tag,label){const n=document.createElement(tag);n.textContent=label;return n}
 function release(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[]}
@@ -991,7 +1058,7 @@ $('srt').onclick=()=>{
 // Decode one minute at a time. Keep only levels and timestamps between windows.
 async function scanLongVideo(token,lang){
  const file=current.file,duration=v.duration
- const {Input,BlobSource,ALL_FORMATS,AudioBufferSink}=await import('https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs')
+ const {Input,BlobSource,ALL_FORMATS,AudioBufferSink}=await import(MEDIABUNNY)
  if(token!==scanId)return
  const input=new Input({source:new BlobSource(file),formats:ALL_FORMATS})
  const levels=[],words=[]
@@ -1333,13 +1400,13 @@ function updateLayout(){
  mix.hidden=mode==='fill'
  paintLayout()
 }
-function compose(ctx,W,H){
- const sw=v.videoWidth,sh=v.videoHeight,mode=$('scene').value
+function compose(ctx,W,H,src=v){
+ const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height,mode=$('scene').value
  const full=[0,0,sw,sh]
  function place([x,y,w,h],X,Y,A,B,fit=false,pan=.5){
  const factor=(fit?Math.min:Math.max)(A/w,B/h)
  ctx.save();ctx.beginPath();ctx.rect(X,Y,A,B);ctx.clip()
- ctx.drawImage(v,x,y,w,h,X+(A-w*factor)*(fit ? .5 : pan),Y+(B-h*factor)/2,w*factor,h*factor)
+ ctx.drawImage(src,x,y,w,h,X+(A-w*factor)*(fit ? .5 : pan),Y+(B-h*factor)/2,w*factor,h*factor)
  ctx.restore()
  }
  ctx.fillStyle='#0b0c11';ctx.fillRect(0,0,W,H)

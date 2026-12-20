@@ -50,7 +50,8 @@ test.describe('error handling', () => {
 
   test('export works without HTMLMediaElement.captureStream (Safari/Firefox path, QA-01)', async ({ page }, info) => {
     // Safari has no HTMLMediaElement.captureStream; Firefox only has mozCaptureStream. Audio must come via Web Audio.
-    await page.addInitScript(() => { delete HTMLMediaElement.prototype.captureStream })
+    // Force the real-time recorder (no WebCodecs encoder) so the Web Audio fallback is what gets tested.
+    await page.addInitScript(() => { delete HTMLMediaElement.prototype.captureStream; delete window.VideoEncoder })
     await openVideo(page, 'gameplay.webm')
     await setDuration(page, 2)
     const p = probe((await exportClip(page, info, 'no-capture-stream')).file)
@@ -60,8 +61,16 @@ test.describe('error handling', () => {
     expect(await page.evaluate(() => audioGraph?.ctx.state)).toBe('running')
   })
 
-  test('browsers without MediaRecorder get a clear message', async ({ page }) => {
+  test('without MediaRecorder the fast encoder still exports', async ({ page }, info) => {
     await page.addInitScript(() => { delete window.MediaRecorder })
+    await openVideo(page, 'gameplay.webm')
+    await setDuration(page, 2)
+    const p = probe((await exportClip(page, info, 'no-recorder')).file)
+    expect(p).toMatchObject({ width: 720, height: 1280, video: 'h264' })
+  })
+
+  test('browsers with neither encoder nor recorder get a clear message', async ({ page }) => {
+    await page.addInitScript(() => { delete window.MediaRecorder; delete window.VideoEncoder })
     await openVideo(page, 'gameplay.webm')
     await setDuration(page, 2)
     await page.locator('#save').click()

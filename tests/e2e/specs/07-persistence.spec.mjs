@@ -75,7 +75,7 @@ test.describe('reopen', () => {
     await expect(page.locator('#cards article')).toHaveCount(1)
     await expect(page.locator('#cards article')).toContainText('gameplay.webm')
     await page.locator('#cards').getByRole('button', { name: 'Open editor' }).click()
-    await expect(page.locator('#note')).toContainText('Export runs in real time')
+    await expect(page.locator('#note')).toContainText('Ready to export')
     expect(await state(page)).toEqual(saved)
     await expect(page.locator('#choices button')).toHaveCount(savedPicks)
     await expect(page.locator('#scanMsg')).toContainText('Saved highlights')
@@ -119,7 +119,7 @@ test.describe('reopen', () => {
     await page.goto('/studio')
     await page.setInputFiles('#editFile', json)
     await page.setInputFiles('#source', media('gameplay.webm'))
-    await expect(page.locator('#note')).toContainText('Export runs in real time')
+    await expect(page.locator('#note')).toContainText('Ready to export')
     const s = await state(page); expect(s.start).toBe(9); expect(s.length).toBe(6)
   })
 

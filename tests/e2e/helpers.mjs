@@ -40,7 +40,7 @@ export const test = base.extend({
 })
 export { expect }
 
-export const READY = 'Export runs in real time'
+export const READY = 'Ready to export'
 
 /** Open /studio and load a local file through the real file picker. */
 export async function openVideo(page, name, { waitReady = true } = {}) {
