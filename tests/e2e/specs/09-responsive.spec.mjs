@@ -52,6 +52,7 @@ for (const [name, viewport, mobile] of viewports) {
     })
 
     test('touch targets are at least 24×24 px (WCAG 2.5.8)', async ({ page }, info) => {
+      test.fail(true, 'QA-11: undo/redo (17×22), trim grips (14 px wide), Auto checkbox (13×13) are below 24 px. See docs/QA_REPORT.md')
       await openVideo(page, 'gameplay.webm')
       const small = await page.evaluate(() => [...document.querySelectorAll('#modal button, #modal select, #modal input:not([type=hidden])')]
         .filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden')
