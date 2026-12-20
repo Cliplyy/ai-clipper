@@ -3,6 +3,12 @@
 Newest entry first. Each entry: date, agent, branch, last commit, done, half-done, tests run, next step.
 Keep it short; detail belongs in PR descriptions and `docs/QA_REPORT.md`.
 
+## 2026-12-20 · Codex · feature/studio-guidance-batch-camera · PR #6
+- Last code commit 3528587. Owner requested direct Vercel publishing. Production cliplyy-psi.vercel.app/studio verified byte-for-byte against the tested file. Branch deployed directly. Main has NOT merged #6, so the next main deployment can replace this version.
+- Gaming now looks for bursts relative to surrounding audio and identifies spoken reactions backed by nearby peaks. Fixed a race where finishing auto-analysis hid the language prompt.
+- Tests: 151/152 before the race fix, prompt 5/5 after fix, then full npm test 152/152 on Chrome Headless Shell 159. Synthetic media only.
+- Still open: evaluate against real gameplay and music, confirm the desired domain with the owner if switching away from cliplyy-psi. Owner merges PR #6 before other main deployments.
+
 ## 2026-12-20 · Codex · feature/studio-guidance-batch-camera (PR #6 → main, owner merges)
 - Last code/test commit before this log: d0e5a4b8c9. Codex took over index.html and tests/e2e from Claude per owner request. Main baseline 1e12d3f.
 - Done: three-step local guide, sequential Export all with cancellation and storage recovery, suggested camera crop via persistent corner edges and optional native FaceDetector. Manual approval and undo. Added specs/13-workflow.spec.mjs.
