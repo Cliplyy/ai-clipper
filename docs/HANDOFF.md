@@ -3,6 +3,19 @@
 Newest entry first. Each entry: date, agent, branch, last commit, done, half-done, tests run, next step.
 Keep it short; detail belongs in PR descriptions and `docs/QA_REPORT.md`.
 
+## 2026-12-20 · Codex · feature/studio-guidance-batch-camera · PR #6
+- Last code commit 3528587. Owner requested direct Vercel publishing. Production cliplyy-psi.vercel.app/studio verified byte-for-byte against the tested file. Branch deployed directly. Main has NOT merged #6, so the next main deployment can replace this version.
+- Gaming now looks for bursts relative to surrounding audio and identifies spoken reactions backed by nearby peaks. Fixed a race where finishing auto-analysis hid the language prompt.
+- Tests: 151/152 before the race fix, prompt 5/5 after fix, then full npm test 152/152 on Chrome Headless Shell 159. Synthetic media only.
+- Still open: evaluate against real gameplay and music, confirm the desired domain with the owner if switching away from cliplyy-psi. Owner merges PR #6 before other main deployments.
+
+## 2026-12-20 · Codex · feature/studio-guidance-batch-camera (PR #6 → main, owner merges)
+- Last code/test commit before this log: d0e5a4b8c9. Codex took over index.html and tests/e2e from Claude per owner request. Main baseline 1e12d3f.
+- Done: three-step local guide, sequential Export all with cancellation and storage recovery, suggested camera crop via persistent corner edges and optional native FaceDetector. Manual approval and undo. Added specs/13-workflow.spec.mjs.
+- Tests: npm ci, Chrome Headless Shell 159 via CHROME_PATH (system install requires admin, full Chrome cannot open a singleton socket here), npm test baseline 142/142. Post-change npm test 149/149 passed (4.2m). Extra offline 360px smoke with VideoEncoder disabled: two short ranges recorded, both in Exports.
+- Partial: camera suggestion is an estimate, not tracking. Real gameplay, native face detector (stubbed in tests), real Whisper, Safari/iPhone, Firefox and sign-in remain unverified.
+- Next: Owner to review PR #6 and try a real gameplay clip with camera and HUD. Leave main, provider settings, analytics, publishing and billing alone without owner approval.
+
 ## 2026-12-20 · Claude · feature/fast-export (PR → main)
 - **Why:** export ran in real time (a 60 s clip took 60 s and the tab had to stay visible) and dropped frames on slow machines.
 - **Done:** `fastExport()` decodes frames with WebCodecs via mediabunny (`CanvasSink`), draws them with the same `compose()` + `drawCaption()` as the preview, and encodes H.264 + AAC (Opus where no AAC encoder exists, e.g. Chrome on Linux) into MP4. Steady 30 fps, works with the tab hidden. If the browser has no encoder, or has audio but no audio encoder, it falls back to the old real-time MediaRecorder path, so sound is never dropped silently. `compose()` now takes an optional image source.
